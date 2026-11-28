@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>蓝牙 OTA · TLSR8359</title>
+	<style>
+		:root {
+			--bg: #f4f4f5;
+			--card: #ffffff;
+			--ink: #18181b;
+			--muted: #71717a;
+			--line: #e4e4e7;
+			--line-strong: #d4d4d8;
+			--accent: #c8102e;
+			--accent-soft: rgba(200, 16, 46, .10);
+			--ok: #15803d;
+			--shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 10px 26px rgba(0, 0, 0, .06);
+			--radius: 14px;
+			--mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+		}
+
+		* { box-sizing: border-box; }
+
+		body {
+			margin: 0;
+			background: var(--bg);
+			color: var(--ink);
+			font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+			-webkit-font-smoothing: antialiased;
+		}
+
+		.wrap { max-width: 1100px; margin: 0 auto; padding: 22px 22px 60px; }
+
+		.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+		.brand { display: flex; align-items: center; gap: 12px; }
+		.logo {
+			width: 44px; height: 44px; border-radius: 12px; flex: none;
+			background: linear-gradient(140deg, #27272a, #09090b);
+			color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .5px;
+			display: flex; align-items: center; justify-content: center;
+			box-shadow: 0 6px 16px rgba(0, 0, 0, .18);
+		}
+		h1 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: .2px; }
+		.sub { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+		.top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+		.pill {
+			display: inline-flex; align-items: center; gap: 7px;
+			padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+			border: 1px solid var(--line); background: #fff; color: var(--muted);
+			white-space: nowrap;
+		}
+		.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #a1a1aa; }
+		.pill-on { color: var(--ok); border-color: rgba(21, 128, 61, .35); background: rgba(21, 128, 61, .07); }
+		.pill-on::before { background: var(--ok); box-shadow: 0 0 0 3px rgba(21, 128, 61, .15); }
+		.pill-wait { color: #b45309; border-color: rgba(180, 83, 9, .35); background: rgba(180, 83, 9, .07); }
+		.pill-wait::before { background: #b45309; }
+
+		.card {
+			background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+			box-shadow: var(--shadow); padding: 16px 18px 18px; margin: 0 0 16px;
+		}
+		.card > h3 {
+			margin: 0 0 12px; font-size: 14px; font-weight: 650; letter-spacing: .2px;
+			display: flex; align-items: center; gap: 8px;
+		}
+		.card > h3 .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+		.hint { color: var(--muted); font-size: 12.5px; font-weight: 400; margin: 8px 0 0; }
+
+		.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+		.row + .row { margin-top: 10px; }
+		.field { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+
+		button, .btn, input[type=button], input[type=submit] {
+			font: inherit; font-size: 13.5px; line-height: 1.2;
+			padding: 9px 15px; border-radius: 10px;
+			border: 1px solid var(--line-strong); background: #fff; color: var(--ink);
+			cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+			transition: background .15s, border-color .15s, transform .06s;
+			white-space: nowrap;
+		}
+		button:hover, .btn:hover, input[type=button]:hover { background: #fafafa; border-color: #a1a1aa; }
+		button:active, .btn:active, input[type=button]:active { transform: translateY(1px); }
+		button:disabled, input[type=button]:disabled { opacity: .45; cursor: not-allowed; }
+		.btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 9px; }
+		.btn-primary { background: #18181b; border-color: #18181b; color: #fff; }
+		.btn-primary:hover { background: #27272a; border-color: #27272a; }
+		.btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+		.btn-accent:hover { background: #a70d26; border-color: #a70d26; }
+		.btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+		.btn-ghost:hover { background: #f4f4f5; border-color: var(--line); color: var(--ink); }
+
+		input[type=text], input[type=number], select, textarea {
+			font: inherit; font-size: 13.5px; color: var(--ink);
+			background: #fff; border: 1px solid var(--line-strong); border-radius: 10px;
+			padding: 8px 10px;
+		}
+		input[type=text]:focus, input[type=number]:focus, select:focus, textarea:focus {
+			outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
+		}
+
+		label.file { display: inline-flex; }
+		label.file input[type=file] { display: none; }
+		label.file span {
+			display: inline-flex; align-items: center; gap: 6px;
+			padding: 9px 15px; border-radius: 10px; cursor: pointer;
+			border: 1px dashed #a1a1aa; background: #fafafa; font-size: 13.5px;
+			transition: .15s;
+		}
+		label.file span:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+		/* 日志 / 进度输出 */
+		.log, #slog, #log {
+			font-family: var(--mono); font-size: 12px; line-height: 1.6;
+			background: #0b0b0e; color: #d4d4d8; border: 1px solid #26262b; border-radius: 12px;
+			padding: 12px 13px; height: 46vh; min-height: 220px; overflow: auto;
+			white-space: pre-wrap; word-break: break-all;
+		}
+		#slog::-webkit-scrollbar, #log::-webkit-scrollbar { width: 10px; }
+		#slog::-webkit-scrollbar-thumb, #log::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 6px; }
+
+		#status {
+			font-family: var(--mono); font-size: 12.5px; color: var(--ink);
+			background: #fafafa; border: 1px solid var(--line); border-radius: 10px;
+			padding: 8px 11px; margin: 0 0 12px;
+		}
+		#cmdIMAGE { width: 100%; height: 96px; font-family: var(--mono); font-size: 11px; }
+
+		.steps { display: grid; gap: 14px; }
+		.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+		@media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+
+		.rule { height: 1px; background: var(--line); margin: 14px 0; }
+		.hr-dot { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12.5px; margin: 14px 0; }
+		.hr-dot::before, .hr-dot::after { content: ""; height: 1px; background: var(--line); flex: 1; }
+	</style>
+</head>
+
+<body>
+
+	<div class="wrap">
+		<header class="topbar">
+			<div class="brand">
+				<div class="logo">OTA</div>
+				<div>
+					<h1>蓝牙 OTA 与调试</h1>
+					<p class="sub">ATC_TLSR_Paper 协议 · 直写 Flash / RAM / 裸指令</p>
+				</div>
+			</div>
+			<div class="top-actions">
+				<button class="btn btn-sm" type="button" id="connectbutton" onclick="preConnect();">连接</button>
+				<button class="btn btn-sm" type="button" onclick="reConnect();">重连</button>
+				<button class="btn btn-sm btn-ghost" type="button" onclick="document.getElementById('log').innerHTML = '';">清空日志</button>
+				<a class="btn btn-sm" href="index.html">← 蓝牙控制</a>
+			</div>
+		</header>
+
+		<section class="card">
+			<h3><span class="dot"></span>状态</h3>
+			<div id="status">Current part: 0 All: 0 Time: 0s</div>
+			<p class="hint">连上设备后选 .bin，点「发送固件」，全部传完设备会自己校验 CRC 并重启。</p>
+		</section>
+
+		<section class="card">
+			<h3><span class="dot"></span>固件升级</h3>
+			<div class="row">
+				<label class="file"><span>选择 .bin 固件</span><input type="file" accept=".bin" id="file" onclick="resetFileSelector();"></label>
+				<button class="btn btn-accent" type="button" onclick="sendFile(0x20000,document.getElementById(&quot;cmdIMAGE&quot;).value);">发送固件</button>
+				<button class="btn btn-sm" type="button" id="w_fw_button" onclick="writeFW(0x20000,'1212123234321234');">写 FW 占位</button>
+				<button class="btn btn-sm" type="button" onclick="doFinalFlash();">最终刷写</button>
+			</div>
+			<textarea id="cmdIMAGE" rows="6" cols="100" placeholder="固件校验/元数据（一般不用改）"></textarea>
+		</section>
+
+		<div class="grid2">
+			<section class="card">
+				<h3><span class="dot"></span>时间</h3>
+				<div class="row">
+					<label class="field">时区偏移 <input type="number" id="hourOffset" min="-12" max="12" value="2" style="width:80px"> 小时</label>
+					<button class="btn" type="button" onclick="setTime(document.getElementById(&quot;hourOffset&quot;).value);">设置时间</button>
+				</div>
+			</section>
+
+			<section class="card">
+				<h3><span class="dot"></span>强制面板型号</h3>
+				<div class="row">
+					<select id="forceEPDselection">
+  <option>BW213</option>
+  <option>BWR213</option>
+  <option>BWR154</option>
+  <option>213ICE</option>
+</select>
+					<button class="btn btn-sm" type="button" onclick="sendForceEpd(document.getElementById(&quot;forceEPDselection&quot;).selectedIndex);">应用</button>
+				</div>
+				<p class="hint">自动识别不对时才用，正常固件里写死的是 JD79BWR。</p>
+			</section>
+
+			<section class="card">
+				<h3><span class="dot"></span>读 Flash / RAM</h3>
+				<div class="row">
+					<input type="text" id="positionText" value="20000" style="width:120px">
+					<button class="btn btn-sm" type="button" onclick="readFlash(Number('0x'+document.getElementById(&quot;positionText&quot;).value));">读 Flash</button>
+				</div>
+				<div class="row">
+					<input type="text" id="positionTextRam" value="0" style="width:120px">
+					<button class="btn btn-sm" type="button" onclick="readRam(Number('0x'+document.getElementById(&quot;positionTextRam&quot;).value));">读 RAM</button>
+				</div>
+			</section>
+
+			<section class="card">
+				<h3><span class="dot"></span>裸指令</h3>
+				<div class="row">
+					<input type="text" id="cmdTXT" value="0055" style="width:130px">
+					<button class="btn btn-sm" type="button" onclick="sendcmd(document.getElementById(&quot;cmdTXT&quot;).value);">发送</button>
+				</div>
+				<p class="hint">十六进制字符串，直接写进 EPD 特征，格式同主控制页。</p>
+			</section>
+		</div>
+
+		<section class="card">
+			<h3><span class="dot"></span>日志</h3>
+			<div id="log"></div>
+		</section>
+	</div>
+
+	<script>
+
+    let bleDevice;
+    let gattServer;
+    let Theservice;
+    let ServiceMain;
+    let settingsCharacteristics;
+    let writeCharacteristic;
+    let busy = false;
+    let imgArray;
+    let imgArrayLen = 0;
+    let uploadPart = 0;
+    let startTime = 0;
+    let reconnectTrys = 0;
+
+    function delay(delayInms) {
+      return new Promise(resolve => {
+        setTimeout(() => {
+          resolve(2);
+        }, delayInms);
+      });
+    }
+
+    function resetVariables() {
+      busy = false;
+      gattServer = null;
+      Theservice = null;
+      writeCharacteristic = null;
+      document.getElementById("log").value = '';
+    }
+
+    function decimalToHex(d, padding) {
+      var hex = Number(d).toString(16);
+      padding = typeof (padding) === "undefined" || padding === null ? padding = 2 : padding;
+
+      while (hex.length < padding) {
+        hex = "0" + hex;
+      }
+
+      return hex;
+    }
+
+    function handleError(error) {
+      console.log(error);
+      resetVariables();
+      if (bleDevice == null)
+        return;
+      if (reconnectTrys <= 5) {
+        reconnectTrys++;
+        connect();
+      }
+      else {
+        addLog("Was not able to connect, aborting");
+        reconnectTrys = 0;
+      }
+    }
+
+    async function sendCommand(cmd) {
+      if (writeCharacteristic) {
+        await writeCharacteristic.writeValue(cmd);
+      }
+    }
+
+    async function rxTxSendCommand(cmd) {
+      if (settingsCharacteristics) {
+        await settingsCharacteristics.writeValue(cmd);
+      }
+    }
+
+    function readFlash(readAddress) {
+      hex_address = decimalToHex(readAddress, 8);
+      addLog("Reading address: " + hex_address + " now");
+      raw_cmd = "04" + hex_address;
+      addLog("Sending: " + raw_cmd);
+      cmd = hexToBytes(raw_cmd);
+      sendCommand(cmd);
+      console.log('CMD was Send');
+    }
+
+    function readRam(readAddress) {
+      hex_address = decimalToHex(readAddress, 8);
+      addLog("Reading address: " + hex_address + " now");
+      raw_cmd = "05" + hex_address;
+      addLog("Sending: " + raw_cmd);
+      cmd = hexToBytes(raw_cmd);
+      sendCommand(cmd).then(() => {
+        console.log('CMD was Send');
+      })
+        .catch(handleError);
+    }
+
+    function writeFW(writeAddress, data) {
+    }
+
+    var fwSizeComplete = 0;
+    var fwBytesTransmited = 0;
+
+    // Sending a 0x100 long dataset to a bank at given address
+    async function sendPart(address, data) {
+      hex_address = decimalToHex(address, 8);
+      var part_len = 480;
+      while (data.length) {
+        var cur_part_len = part_len;
+        if (data.length < part_len)
+          cur_part_len = data.length;
+        var data_part = data.substring(0, cur_part_len);
+        data = data.substring(cur_part_len);
+        console.log("Sub Part: " + "03" + data_part);
+        await sendCommand(hexToBytes("03" + data_part));
+        fwBytesTransmited += cur_part_len;
+        setStatus('Current part: ' + fwBytesTransmited / 2 + " All: " + fwSizeComplete / 2 + " Time: " + (new Date().getTime() - startTime) / 1000.0 + "s");
+      }
+      await sendCommand(hexToBytes("02" + hex_address));
+      console.log("Writing bank: " + hex_address);
+      await delay(50);
+    }
+
+    async function eraseFwArea() {
+      var fwAreaSize = 0x20000;
+      var fwCurAddress = 0x20000;
+      while (fwCurAddress < (0x20000 + fwAreaSize)) {
+        hex_address = decimalToHex(fwCurAddress, 8);
+        console.log("Erasing block: " + hex_address);
+        await sendCommand(hexToBytes("01" + hex_address));
+        fwCurAddress += 0x1000;
+      }
+    }
+
+    async function doCRCcheck(localCRC) {
+      await sendCommand(hexToBytes("06"));
+    }
+
+    async function doFinalFlash(crc) {
+      addLog("Sending Final flash: " + "07C001CEED" + crc);
+      await sendCommand(hexToBytes("07C001CEED" + crc));
+    }
+
+    function calculateCRC(localData) {
+      var checkPosistion = 0;
+      var outCRC = 0;
+      addLog(Number("0x" + localData.substring(checkPosistion, checkPosistion + 2)));
+      while (checkPosistion < 0x40000) {
+        if (checkPosistion < localData.length)
+          outCRC += Number("0x" + localData.substring(checkPosistion, checkPosistion + 2));
+        else
+          outCRC += 0xff;
+        checkPosistion += 2;
+      }
+      return decimalToHex(outCRC & 0xffff, 4);
+    }
+
+    async function sendFile(address, data) {
+      startTime = new Date().getTime();
+      var part_len = 0x200;
+      var addressOffset = 0;
+      var inCRC = calculateCRC(data);
+      addLog("File CRC = " + inCRC);
+      fwSizeComplete = data.length;
+      fwBytesTransmited = 0;
+      await eraseFwArea();
+      while (data.length) {
+        var cur_part_len = part_len;
+        if (data.length < part_len)
+          cur_part_len = data.length;
+        var data_part = data.substring(0, cur_part_len);
+        data = data.substring(cur_part_len);
+        await sendPart(address + addressOffset, data_part);
+        addressOffset += cur_part_len / 2;
+      }
+      await doFinalFlash(inCRC);
+    }
+
+    function sendcmd(cmdTXT) {
+      console.log('SendCMDnow');
+      let cmd = hexToBytes(cmdTXT);
+      addLog('Send CMD: ' + cmdTXT);
+      console.log('Send CMD: ');
+      console.log(cmdTXT);
+      console.log('Send CMD bytes: ');
+      console.log(cmd);
+      sendCommand(cmd).then(() => {
+        console.log('CMD was Send');
+      })
+        .catch(handleError);
+    }
+
+    function sendimg(cmdIMG) {
+      imgArray = cmdIMG.replace(/(?:\r\n|\r|\n|,|0x| )/g, '');
+      imgArrayLen = imgArray.length;
+      uploadPart = 0;
+      console.log('Sending image ' + imgArrayLen);
+      sendCommand(hexToBytes("0000")).then(() => {
+        sendCommand(hexToBytes("020000")).then(() => {
+          sendIMGpart();
+        })
+      })
+        .catch(handleError);
+    }
+
+    function sendIMGpart() {
+      if (imgArray.length > 0) {
+        let currentpart = "03" + imgArray.substring(0, 38);
+        imgArray = imgArray.substring(38);
+        setStatus('Current part: ' + uploadPart++);
+        console.log('Curr Part: ' + currentpart);
+        sendCommand(hexToBytes(currentpart)).then(() => {
+          sendIMGpart();
+        })
+      } else {
+        console.log('Last Part: ' + imgArray);
+        sendCommand(hexToBytes("01")).then(() => {
+          console.log('Update was send');
+        })
+      }
+    }
+
+    function disconnect() {
+      resetVariables();
+      console.log('Disconnected.');
+      addLog('Disconnected.');
+      document.getElementById("connectbutton").innerHTML = 'Connect';
+    }
+
+    function handleNotify(data) {
+      addLog("Got bytes: " + bytesToHex(data.buffer));
+    }
+
+    function preConnect() {
+      if (gattServer != null && gattServer.connected) {
+        if (bleDevice != null && bleDevice.gatt.connected)
+          bleDevice.gatt.disconnect();
+      }
+      else {
+        connectTrys = 0;
+        navigator.bluetooth.requestDevice({ optionalServices: ['0000221f-0000-1000-8000-00805f9b34fb', '00001f10-0000-1000-8000-00805f9b34fb', '13187b10-eba9-a3ba-044e-83d3217d9a38'], acceptAllDevices: true }).then(device => {
+          device.addEventListener('gattserverdisconnected', disconnect);
+          bleDevice = device;
+          connect();
+        }).catch(handleError);
+      }
+    }
+
+    function reConnect() {
+      connectTrys = 0;
+      if (bleDevice != null && bleDevice.gatt.connected)
+        bleDevice.gatt.disconnect();
+      resetVariables();
+      addLog("Reconnect");
+      setTimeout(function () { connect(); }, 300);
+    }
+
+    function connect() {
+      if (writeCharacteristic == null) {
+        addLog("Connecting to: " + bleDevice.name);
+        bleDevice.gatt.connect().then(server => {
+          console.log('> Found GATT server');
+          gattServer = server;
+          return gattServer.getPrimaryService('0000221f-0000-1000-8000-00805f9b34fb');
+        })
+          .then(service => {
+            console.log('> Found service');
+            Theservice = service;
+            return Theservice.getCharacteristic('0000331f-0000-1000-8000-00805f9b34fb');
+          })
+          .then(characteristic => {
+            console.log('> Found write characteristic');
+            addLog('> Found write characteristic');
+            document.getElementById("connectbutton").innerHTML = 'Disconnect';
+            writeCharacteristic = characteristic;
+            return writeCharacteristic.startNotifications().then(() => {
+              writeCharacteristic.addEventListener('characteristicvaluechanged', event => {
+                var value = event.target.value;
+                handleNotify(value);
+              });
+              connect_to_rxtx();
+            });
+          })
+          .catch(handleError);
+      }
+    }
+
+    function connect_to_rxtx() {
+      gattServer.getPrimaryServices().then(services => {
+        for (var i = 0; i < services.length; i++) {
+          console.log("Services: " + services[i].uuid);
+          if (services[i].uuid == "00001f10-0000-1000-8000-00805f9b34fb") {
+            gattServer.getPrimaryService('00001f10-0000-1000-8000-00805f9b34fb')
+              .then(service => {
+                addLog("Found custom Main service");
+                ServiceMain = service;
+                return ServiceMain.getCharacteristic('00001f1f-0000-1000-8000-00805f9b34fb');
+              }).then(characteristic => {
+                addLog("Found custom write characteristic");
+                settingsCharacteristics = characteristic;
+              }).catch();
+            return;
+          }
+        }
+      }).catch();
+    }
+
+    function setTime(hourOffset) {
+      let unixNow = Math.round(Date.now() / 1000)+(60*60*hourOffset);
+	  
+	  var s = new Date(unixNow*1000).toLocaleTimeString("de-DE")
+
+      addLog("Setting time : " + s + " : dd" + intToHex4(unixNow));
+      rxTxSendCommand(hexToBytes("dd" + intToHex4(unixNow)));
+    }
+	
+	function sendForceEpd(nr)
+	{
+      addLog("Forcing EPD : e0" + byteToHex(nr+1));
+      rxTxSendCommand(hexToBytes("e0" + byteToHex(nr+1)));
+	}
+
+    function setStatus(statusText) {
+      document.getElementById("status").innerHTML = statusText;
+    }
+
+    function addLog(logTXT) {
+      var today = new Date();
+      var time = ("0" + today.getHours()).slice(-2) + ":" + ("0" + today.getMinutes()).slice(-2) + ":" + ("0" + today.getSeconds()).slice(-2) + " : ";
+      document.getElementById("log").innerHTML += time + logTXT + '<br>';
+      console.log(time + logTXT);
+      while ((document.getElementById("log").innerHTML.match(/<br>/g) || []).length > 10) {
+        var logs_br_position = document.getElementById("log").innerHTML.search("<br>");
+        document.getElementById("log").innerHTML = document.getElementById("log").innerHTML.substring(logs_br_position + 4);
+      }
+    }
+
+    function hexToBytes(hex) {
+      for (var bytes = [], c = 0; c < hex.length; c += 2)
+        bytes.push(parseInt(hex.substr(c, 2), 16));
+      return new Uint8Array(bytes);
+    }
+
+    function bytesToHex(data) {
+      return new Uint8Array(data).reduce(function (memo, i) {
+        return memo + ("0" + i.toString(16)).slice(-2);
+      }, "");
+    }
+
+    function byteToHex(intIn) {
+      var stringOut = "";
+      stringOut = ("0" + intIn.toString(16)).substr(-2)
+      return stringOut;
+    }
+
+    function intToHex(intIn) {
+      var stringOut = "";
+      stringOut = ("0000" + intIn.toString(16)).substr(-4)
+      return stringOut.substring(2, 4) + stringOut.substring(0, 2);
+    }
+
+    function intToHex4(intIn) {
+      var stringOut = "";
+      stringOut = ("00000000" + intIn.toString(16)).substr(-8)
+      return stringOut;
+    }
+
+    window.onload = function () {
+      document.querySelector("#file").addEventListener("change", function () {
+        var reader = new FileReader();
+        reader.onload = function () {
+          firmwareArray = bytesToHex(this.result);
+          if (firmwareArray.substring(16, 24) != "4b4e4c54") {
+            alert("Select file is no telink firmware .bin");
+            addLog("Select file is no telink firmware .bin");
+            firmwareArray = "";
+            return;
+          }
+          addLog("File was selected, size: " + firmwareArray.length / 2 + " bytes");
+          document.getElementById("cmdIMAGE").value = firmwareArray;
+        }
+        if (this.files[0] != null)
+          reader.readAsArrayBuffer(this.files[0]);
+        else
+          addLog("No file selected");
+      }, false);
+    }
+
+    function resetFileSelector() {
+      document.getElementById("file").value = '';
+    };
+
+
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>串口日志 · TLSR8359</title>
+	<style>
+		:root {
+			--bg: #f4f4f5;
+			--card: #ffffff;
+			--ink: #18181b;
+			--muted: #71717a;
+			--line: #e4e4e7;
+			--line-strong: #d4d4d8;
+			--accent: #c8102e;
+			--accent-soft: rgba(200, 16, 46, .10);
+			--ok: #15803d;
+			--shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 10px 26px rgba(0, 0, 0, .06);
+			--radius: 14px;
+			--mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+		}
+
+		* { box-sizing: border-box; }
+
+		body {
+			margin: 0;
+			background: var(--bg);
+			color: var(--ink);
+			font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+			-webkit-font-smoothing: antialiased;
+		}
+
+		.wrap { max-width: 1100px; margin: 0 auto; padding: 22px 22px 60px; }
+
+		.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+		.brand { display: flex; align-items: center; gap: 12px; }
+		.logo {
+			width: 44px; height: 44px; border-radius: 12px; flex: none;
+			background: linear-gradient(140deg, #27272a, #09090b);
+			color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .5px;
+			display: flex; align-items: center; justify-content: center;
+			box-shadow: 0 6px 16px rgba(0, 0, 0, .18);
+		}
+		h1 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: .2px; }
+		.sub { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+		.top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+		.pill {
+			display: inline-flex; align-items: center; gap: 7px;
+			padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+			border: 1px solid var(--line); background: #fff; color: var(--muted);
+			white-space: nowrap;
+		}
+		.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #a1a1aa; }
+		.pill-on { color: var(--ok); border-color: rgba(21, 128, 61, .35); background: rgba(21, 128, 61, .07); }
+		.pill-on::before { background: var(--ok); box-shadow: 0 0 0 3px rgba(21, 128, 61, .15); }
+		.pill-wait { color: #b45309; border-color: rgba(180, 83, 9, .35); background: rgba(180, 83, 9, .07); }
+		.pill-wait::before { background: #b45309; }
+
+		.card {
+			background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+			box-shadow: var(--shadow); padding: 16px 18px 18px; margin: 0 0 16px;
+		}
+		.card > h3 {
+			margin: 0 0 12px; font-size: 14px; font-weight: 650; letter-spacing: .2px;
+			display: flex; align-items: center; gap: 8px;
+		}
+		.card > h3 .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+		.hint { color: var(--muted); font-size: 12.5px; font-weight: 400; margin: 8px 0 0; }
+
+		.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+		.row + .row { margin-top: 10px; }
+		.field { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+
+		button, .btn, input[type=button], input[type=submit] {
+			font: inherit; font-size: 13.5px; line-height: 1.2;
+			padding: 9px 15px; border-radius: 10px;
+			border: 1px solid var(--line-strong); background: #fff; color: var(--ink);
+			cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+			transition: background .15s, border-color .15s, transform .06s;
+			white-space: nowrap;
+		}
+		button:hover, .btn:hover, input[type=button]:hover { background: #fafafa; border-color: #a1a1aa; }
+		button:active, .btn:active, input[type=button]:active { transform: translateY(1px); }
+		button:disabled, input[type=button]:disabled { opacity: .45; cursor: not-allowed; }
+		.btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 9px; }
+		.btn-primary { background: #18181b; border-color: #18181b; color: #fff; }
+		.btn-primary:hover { background: #27272a; border-color: #27272a; }
+		.btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+		.btn-accent:hover { background: #a70d26; border-color: #a70d26; }
+		.btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+		.btn-ghost:hover { background: #f4f4f5; border-color: var(--line); color: var(--ink); }
+
+		input[type=text], input[type=number], select, textarea {
+			font: inherit; font-size: 13.5px; color: var(--ink);
+			background: #fff; border: 1px solid var(--line-strong); border-radius: 10px;
+			padding: 8px 10px;
+		}
+		input[type=text]:focus, input[type=number]:focus, select:focus, textarea:focus {
+			outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
+		}
+
+		label.file { display: inline-flex; }
+		label.file input[type=file] { display: none; }
+		label.file span {
+			display: inline-flex; align-items: center; gap: 6px;
+			padding: 9px 15px; border-radius: 10px; cursor: pointer;
+			border: 1px dashed #a1a1aa; background: #fafafa; font-size: 13.5px;
+			transition: .15s;
+		}
+		label.file span:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+		/* 日志 / 进度输出 */
+		.log, #slog, #log {
+			font-family: var(--mono); font-size: 12px; line-height: 1.6;
+			background: #0b0b0e; color: #d4d4d8; border: 1px solid #26262b; border-radius: 12px;
+			padding: 12px 13px; height: 46vh; min-height: 220px; overflow: auto;
+			white-space: pre-wrap; word-break: break-all;
+		}
+		#slog::-webkit-scrollbar, #log::-webkit-scrollbar { width: 10px; }
+		#slog::-webkit-scrollbar-thumb, #log::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 6px; }
+
+		#status {
+			font-family: var(--mono); font-size: 12.5px; color: var(--ink);
+			background: #fafafa; border: 1px solid var(--line); border-radius: 10px;
+			padding: 8px 11px; margin: 0 0 12px;
+		}
+		#cmdIMAGE { width: 100%; height: 96px; font-family: var(--mono); font-size: 11px; }
+
+		.steps { display: grid; gap: 14px; }
+		.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+		@media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+
+		.rule { height: 1px; background: var(--line); margin: 14px 0; }
+		.hr-dot { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12.5px; margin: 14px 0; }
+		.hr-dot::before, .hr-dot::after { content: ""; height: 1px; background: var(--line); flex: 1; }
+
+		#log { height: 66vh; min-height: 320px; margin-top: 4px; }
+		.err { color: #fca5a5; }
+		#status.pill::before { background: #a1a1aa; }
+		code { font-family: var(--mono); font-size: 12.5px; background: #f4f4f5; padding: 1px 5px; border-radius: 5px; }
+	</style>
+</head>
+
+<body>
+	<div class="wrap">
+		<header class="topbar">
+			<div class="brand">
+				<div class="logo">LOG</div>
+				<div>
+					<h1>串口日志</h1>
+					<p class="sub">CH340 → 板子 PB1（TXD）· 115200 8N1</p>
+				</div>
+			</div>
+			<div class="top-actions">
+				<span id="status" class="pill">未连接</span>
+				<a class="btn btn-sm" href="index.html">← 蓝牙控制</a>
+				<a class="btn btn-sm" href="uart_flasher.html">串口升级</a>
+			</div>
+		</header>
+
+		<section class="card">
+			<h3><span class="dot"></span>连接</h3>
+			<div class="row">
+				<button id="btnOpen" class="btn btn-primary" type="button">连接串口</button>
+				<button id="btnClose" class="btn" type="button" disabled>断开</button>
+				<label class="field">波特率
+					<select id="baud">
+						<option>115200</option>
+						<option>9600</option>
+						<option>230400</option>
+						<option>460800</option>
+						<option>921600</option>
+					</select>
+				</label>
+				<button id="btnRts" class="btn btn-sm" type="button" disabled title="如果 RTS 飞线接在 RESET 上，可能把芯片按在复位状态，点这里释放">释放 RTS</button>
+				<button id="btnDtr" class="btn btn-sm" type="button" disabled title="同上，释放 DTR">释放 DTR</button>
+			</div>
+		</section>
+
+		<section class="card">
+			<h3><span class="dot"></span>日志
+				<span class="hint" style="margin-left:auto">
+					<label class="field"><input type="checkbox" id="autoScroll" checked> 自动滚动</label>
+				</span>
+			</h3>
+			<div class="row" style="margin-bottom:10px">
+				<button id="btnClear" class="btn btn-sm" type="button">清屏</button>
+				<button id="btnCopy" class="btn btn-sm" type="button">复制全部</button>
+			</div>
+			<pre id="log"></pre>
+			<p class="hint">
+				接线：CH340 的 <b>RXD</b> 接板子 <b>PB1</b>（TXD），<b>GND</b> 接 <b>GND</b>；板子用电池供电时不要接 VCC。<br>
+				提示 <span class="err">端口被占用</span> 时，先关掉刷机页或别的串口软件（浏览器独占端口）。<br>
+				本页需要 Chrome / Edge，并通过 <code>http://localhost</code> 打开（<code>file://</code> 不允许用串口）。
+			</p>
+		</section>
+	</div>
+
+	<script>
+let port = null, reader = null, keepReading = false;
+const logEl = document.getElementById('log');
+const statusEl = document.getElementById('status');
+
+function setStatus(t, isErr) {
+  statusEl.textContent = t;
+  statusEl.className = isErr ? 'err' : '';
+}
+
+function append(text) {
+  const atBottom = logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 40;
+  logEl.textContent += text;
+  if (document.getElementById('autoScroll').checked && atBottom) {
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  // 太长就截断，避免页面卡死
+  if (logEl.textContent.length > 400000) {
+    logEl.textContent = logEl.textContent.slice(-200000);
+  }
+}
+
+async function openPort() {
+  if (!('serial' in navigator)) {
+    setStatus('这个浏览器不支持 Web Serial，请用 Chrome / Edge', true);
+    return;
+  }
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: Number(document.getElementById('baud').value) });
+    keepReading = true;
+    document.getElementById('btnOpen').disabled = true;
+    document.getElementById('btnClose').disabled = false;
+    document.getElementById('btnRts').disabled = false;
+    document.getElementById('btnDtr').disabled = false;
+    // 打开后先尝试释放 RTS/DTR：有的人把 RTS 飞线接在 RESET 上，
+    // 浏览器一开串口可能把芯片按在复位状态 -> 完全收不到日志。
+    try { await port.setSignals({ requestToSend: false, dataTerminalReady: false }); } catch (e) {}
+    setStatus('已连接 ' + (port.getInfo().usbVendorId !== undefined
+      ? 'USB VID=' + port.getInfo().usbVendorId : ''));
+    readLoop();
+  } catch (e) {
+    setStatus('打开失败：' + e.message, true);
+  }
+}
+
+async function readLoop() {
+  const decoder = new TextDecoder();
+  while (keepReading && port && port.readable) {
+    reader = port.readable.getReader();
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (value) append(decoder.decode(value, { stream: true }));
+      }
+    } catch (e) {
+      append('\n[读取中断: ' + e.message + ']\n');
+    } finally {
+      reader.releaseLock();
+    }
+  }
+}
+
+async function closePort() {
+  keepReading = false;
+  try { if (reader) await reader.cancel(); } catch (e) {}
+  try { if (port) await port.close(); } catch (e) {}
+  port = null;
+  document.getElementById('btnOpen').disabled = false;
+  document.getElementById('btnClose').disabled = true;
+  document.getElementById('btnRts').disabled = true;
+  document.getElementById('btnDtr').disabled = true;
+  setStatus('已断开');
+}
+
+document.getElementById('btnOpen').onclick = openPort;
+document.getElementById('btnClose').onclick = closePort;
+document.getElementById('btnRts').onclick = async () => {
+  if (!port) return;
+  try {
+    await port.setSignals({ requestToSend: false });
+    setStatus('RTS 已释放（若之前按在复位上，芯片现在应该重启了）');
+  } catch (e) { setStatus('设置 RTS 失败：' + e.message, true); }
+};
+document.getElementById('btnDtr').onclick = async () => {
+  if (!port) return;
+  try {
+    await port.setSignals({ dataTerminalReady: false });
+    setStatus('DTR 已释放');
+  } catch (e) { setStatus('设置 DTR 失败：' + e.message, true); }
+};
+document.getElementById('btnClear').onclick = () => { logEl.textContent = ''; };
+document.getElementById('btnCopy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(logEl.textContent);
+    setStatus('日志已复制到剪贴板');
+  } catch (e) {
+    setStatus('复制失败：' + e.message, true);
+  }
+};
+</script>
+</body>
+
+</html>

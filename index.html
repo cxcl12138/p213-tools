@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>电子价签蓝牙控制器</title>
+	<style>
+		:root {
+			--bg: #f4f4f5;
+			--card: #ffffff;
+			--ink: #18181b;
+			--muted: #71717a;
+			--line: #e4e4e7;
+			--line-strong: #d4d4d8;
+			--accent: #c8102e;
+			--accent-soft: rgba(200, 16, 46, .10);
+			--ok: #15803d;
+			--shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 10px 26px rgba(0, 0, 0, .06);
+			--radius: 14px;
+			--mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+		}
+
+		* { box-sizing: border-box; }
+
+		body {
+			margin: 0;
+			padding: 0;
+			background: var(--bg);
+			color: var(--ink);
+			font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+			-webkit-font-smoothing: antialiased;
+		}
+
+		.wrap { max-width: 1300px; margin: 0 auto; padding: 22px 22px 60px; }
+
+		/* ---------- 顶部 ---------- */
+		.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+		.brand { display: flex; align-items: center; gap: 12px; }
+		.logo {
+			width: 44px; height: 44px; border-radius: 12px; flex: none;
+			background: linear-gradient(140deg, #27272a, #09090b);
+			color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .5px;
+			display: flex; align-items: center; justify-content: center;
+			box-shadow: 0 6px 16px rgba(0, 0, 0, .18);
+		}
+		h1 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: .2px; }
+		.sub { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+		.top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+		.pill {
+			display: inline-flex; align-items: center; gap: 7px;
+			padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+			border: 1px solid var(--line); background: #fff; color: var(--muted);
+			white-space: nowrap;
+		}
+		.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #a1a1aa; }
+		.pill-on { color: var(--ok); border-color: rgba(21, 128, 61, .35); background: rgba(21, 128, 61, .07); }
+		.pill-on::before { background: var(--ok); box-shadow: 0 0 0 3px rgba(21, 128, 61, .15); }
+		.pill-wait { color: #b45309; border-color: rgba(180, 83, 9, .35); background: rgba(180, 83, 9, .07); }
+		.pill-wait::before { background: #b45309; }
+
+		/* ---------- 两栏布局 ---------- */
+		.layout { display: grid; grid-template-columns: minmax(0, 1fr) 470px; gap: 18px; align-items: start; }
+		@media (max-width: 1120px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+		.card {
+			background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+			box-shadow: var(--shadow); padding: 16px 18px 18px; margin: 0 0 16px;
+		}
+		.card > h3 {
+			margin: 0 0 12px; font-size: 14px; font-weight: 650; letter-spacing: .2px;
+			display: flex; align-items: center; gap: 8px;
+		}
+		.card > h3 .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+		.hint { color: var(--muted); font-size: 12.5px; font-weight: 400; }
+
+		.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+		.row + .row { margin-top: 10px; }
+		.field { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+
+		/* ---------- 控件 ---------- */
+		button, .btn {
+			font: inherit; font-size: 13.5px; line-height: 1.2;
+			padding: 9px 15px; border-radius: 10px;
+			border: 1px solid var(--line-strong); background: #fff; color: var(--ink);
+			cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+			transition: background .15s, border-color .15s, transform .06s, box-shadow .15s;
+			white-space: nowrap;
+		}
+		button:hover, .btn:hover { background: #fafafa; border-color: #a1a1aa; }
+		button:active, .btn:active { transform: translateY(1px); }
+		button:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 1px; }
+		.btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 9px; }
+		.btn-primary { background: #18181b; border-color: #18181b; color: #fff; }
+		.btn-primary:hover { background: #27272a; border-color: #27272a; }
+		.btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+		.btn-accent:hover { background: #a70d26; border-color: #a70d26; }
+		.btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+		.btn-ghost:hover { background: #f4f4f5; border-color: var(--line); color: var(--ink); }
+
+		input[type=text], input[type=number], select, textarea {
+			font: inherit; font-size: 13.5px; color: var(--ink);
+			background: #fff; border: 1px solid var(--line-strong); border-radius: 10px;
+			padding: 8px 10px; transition: border-color .15s, box-shadow .15s;
+		}
+		input[type=text]:focus, input[type=number]:focus, select:focus, textarea:focus {
+			outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
+		}
+		select { padding-right: 26px; }
+		#cmdTXT { width: 130px; font-family: var(--mono); letter-spacing: .5px; }
+		#hour-offset { width: 64px; }
+
+		/* 文件选择做成按钮样式 */
+		label.file { display: inline-flex; }
+		label.file input[type=file] { display: none; }
+		label.file span {
+			display: inline-flex; align-items: center; gap: 6px;
+			padding: 9px 15px; border-radius: 10px; cursor: pointer;
+			border: 1px dashed #a1a1aa; background: #fafafa; color: var(--ink); font-size: 13.5px;
+			transition: .15s;
+		}
+		label.file span:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+		/* ---------- 画布区 ---------- */
+		#canvas-box { margin-top: 14px; }
+		#tool-box { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+		.canvas-stage {
+			position: relative; display: flex; justify-content: center;
+			padding: 18px; border-radius: 12px;
+			background:
+				repeating-conic-gradient(#f8f8f9 0% 25%, #f1f1f2 0% 50%) 50% / 16px 16px;
+			border: 1px solid var(--line);
+		}
+		#canvas-wrap { position: relative; display: inline-block; line-height: 0; }
+		#brush-cursor {
+			position: absolute; display: none; pointer-events: none; z-index: 4;
+			border: 1px solid rgba(200, 16, 46, .9); border-radius: 50%;
+			box-shadow: 0 0 0 1px rgba(255, 255, 255, .9) inset;
+			transform: translate(-50%, -50%);
+		}
+		#edit-font {
+			position: absolute; display: none; z-index: 3;
+			border: 1px dashed var(--accent); background: rgba(200, 16, 46, .06);
+			padding: 0; margin: 0; border-radius: 2px; outline: none;
+			min-width: 40px;
+		}
+		#canvas {
+			width: 500px; max-width: 100%; height: auto;
+			image-rendering: pixelated; background: #fff;
+			border: 1px solid var(--line-strong); border-radius: 4px;
+			box-shadow: 0 6px 20px rgba(0, 0, 0, .10);
+			cursor: crosshair;
+		}
+		.canvas-stage.drop { outline: 2px dashed var(--accent); outline-offset: -6px; }
+		#adjust-bar { display: none; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fcfcfd; }
+		.rot-slots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 12px; }
+		.rot-slots .slot { position: relative; border: 1px dashed var(--line); border-radius: 8px; background: #fff;
+			aspect-ratio: 250 / 122; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #999; }
+		.rot-slots .slot.filled { border-style: solid; }
+		.rot-slots .slot img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+		.rot-slots .slot .no { position: absolute; left: 3px; top: 2px; font-size: 10px; color: #c8102e; background: #fff; padding: 0 3px; border-radius: 4px; }
+		#gallery-bar { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+		#gallery { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+		#gallery .thumb { position: relative; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+		#gallery .thumb img { display: block; width: 125px; height: 61px; image-rendering: pixelated; cursor: pointer; }
+		#gallery .thumb button {
+			position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; line-height: 1;
+			border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; cursor: pointer; font-size: 12px;
+		}
+		#upload-bar { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+		#upload-tip { color: var(--muted); font-size: 12.5px; }
+
+		/* ---------- 日志 ---------- */
+		.log-card { position: sticky; top: 16px; }
+		#log-box { margin-top: 4px; }
+		#log {
+			font-family: var(--mono); font-size: 12px; line-height: 1.6;
+			background: #0b0b0e; color: #d4d4d8;
+			border: 1px solid #26262b; border-radius: 12px;
+			padding: 12px 13px; height: 64vh; min-height: 280px; overflow: auto;
+			white-space: pre-wrap; word-break: break-all;
+		}
+		#log::-webkit-scrollbar { width: 10px; }
+		#log::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 6px; }
+		#log .ts { color: #6b7280; margin-right: 7px; }
+		#log .dev { color: #7dd3fc; }
+		#log .err { color: #fca5a5; }
+
+		/* ---------- 折叠区 ---------- */
+		details.card > summary {
+			cursor: pointer; list-style: none; font-weight: 650; font-size: 14px;
+			display: flex; align-items: center; gap: 8px;
+		}
+		details.card > summary::-webkit-details-marker { display: none; }
+		details.card > summary::before { content: "▸"; color: var(--muted); transition: transform .15s; }
+		details.card[open] > summary::before { transform: rotate(90deg); }
+		details.card > *:not(summary) { margin-top: 12px; }
+		#buffer { width: 100%; font-family: var(--mono); font-size: 11px; height: 120px; }
+		</style>
+	<script type="application/javascript" src="js/dithering.js"></script>
+	<script type="application/javascript" src="js/utils.js"></script>
+</head>
+
+<body>
+	<div class="wrap">
+		<header class="topbar">
+			<div class="brand">
+				<div class="logo">BLZ</div>
+				<div>
+					<h1>电子价签蓝牙控制器</h1>
+					<p class="sub">2.13" 黑白红 · 250 × 122 · Web Bluetooth</p>
+				</div>
+			</div>
+			<div class="top-actions">
+				<span id="status" class="pill">未连接</span>
+				<a class="btn btn-sm" href="serial_log.html">串口日志</a>
+				<a class="btn btn-sm" href="uart_flasher.html">串口升级</a>
+				<a class="btn btn-sm" href="ATC_TLSR_PaperBLEcontrol.html">蓝牙 OTA</a>
+			</div>
+		</header>
+
+		<div class="layout">
+			<main>
+				<section class="card">
+					<h3><span class="dot"></span>连接</h3>
+					<div class="row">
+						<button id="connectbutton" class="btn btn-primary" type="button" onclick="preConnect();">链接</button>
+						<button class="btn" type="button" onclick="reConnect();">重新链接</button>
+						<span class="hint">首次连接会弹出设备选择框，选 BLZ 开头的那个。</span>
+					</div>
+				</section>
+
+				<section class="card">
+					<h3><span class="dot"></span>工作模式</h3>
+					<div class="row">
+						<button class="btn btn-accent" type="button" onclick="triggerRxTxCmd('e100')" title="切换到图片模式，之后上传的图片会一直显示">图片模式</button>
+						<button class="btn btn-accent" type="button" onclick="triggerRxTxCmd('e103')" title="立即绘制一次日历，之后只在跨零点时自动更新">日历模式</button>
+						<button class="btn btn-accent" type="button" onclick="triggerRxTxCmd('e102')" title="大时钟 + 日期星期，按分钟自动刷新">时钟模式</button>
+					</div>
+					<div class="row">
+						<button class="btn btn-sm" type="button" onclick="triggerEpdCmd('0101')" title="把显存里的当前画面整屏重刷一次">重刷画面</button>
+						<button class="btn btn-sm" type="button" onclick="clearScreen('00')">清屏全黑</button>
+						<button class="btn btn-sm" type="button" onclick="clearScreen('ff')">清屏全白</button>
+						<button class="btn btn-sm" type="button" onclick="triggerRxTxCmd('e9')" title="调试：把时间拨到 23:59:40，约 20 秒后跨零点">跨零点测试</button>
+					</div>
+					<p class="hint" style="margin:10px 0 0">整屏刷新约 28 秒（面板 OTP 波形时间，改代码也压不下去）。</p>
+				</section>
+
+				<section class="card">
+					<h3><span class="dot"></span>图片 · 上传到屏幕</h3>
+					<div class="row">
+						<label class="file"><span>选择图片</span><input type="file" id="image_file" onchange="update_image()" accept=".png,.jpg,.bmp,.webp"></label>
+						<label class="field">抖动
+							<select id="dithering" title="抖动算法">
+								<optgroup label="黑白">
+									<option value="none">二值化</option>
+									<option value="bayer">bayer</option>
+									<option value="floydsteinberg">floydsteinberg</option>
+									<option value="Atkinson">Atkinson</option>
+								</optgroup>
+								<optgroup label="黑白红多色">
+									<option value="bwr_floydsteinberg">黑白红 floydsteinberg</option>
+									<option value="bwr_Atkinson">黑白红 Atkinson</option>
+								</optgroup>
+							</select>
+						</label>
+						<label class="field">阈值 <input type="number" max="255" min="0" value="125" id="threshold"></label>
+						<button class="btn btn-sm" type="button" onclick="update_image()">重新生成</button>
+					</div>
+
+					<div id="canvas-box">
+						<div id="tool-box">
+							<label class="field">模式
+								<select id="canvas-mode">
+									<option value="paint">画笔</option>
+									<option value="font" title="输入完成后点：保存文本框">输入文字</option>
+									<option value="erase">橡皮擦</option>
+								</select>
+							</label>
+							<label class="field">大小 <input type="number" max="13" min="1" step="1" value="3" id="paint-size" style="width:64px"></label>
+							<label class="field">颜色
+								<select id="paint-color">
+									<option value="red">红色</option>
+									<option value="white">白色</option>
+									<option value="black">黑色</option>
+								</select>
+							</label>
+							<button class="btn btn-sm btn-ghost" type="button" onclick="undo()" title="Ctrl+Z">撤销</button>
+							<button class="btn btn-sm btn-ghost" type="button" onclick="redo()" title="Ctrl+Y">重做</button>
+							<select id="font" title="字体" style="display: none;">
+								<option value="微软雅黑">微软雅黑</option>
+								<option value="黑体">黑体</option>
+								<option value="仿宋">仿宋</option>
+								<option value="宋体">宋体</option>
+								<option value="楷体_GB2312">楷体_GB2312</option>
+								<option value="华文行楷">华文行楷</option>
+							</select>
+							<button id="update-text" class="btn btn-sm" style="display:none">保存文本框</button>
+							<button class="btn btn-sm btn-ghost" type="button" onclick="clear_canvas()">清空画布</button>
+						</div>
+
+						<div class="canvas-stage">
+							<div id="canvas-wrap">
+								<canvas id="canvas" width="250" height="122"></canvas>
+								<input id="edit-font" autocomplete="off" />
+								<div id="brush-cursor"></div>
+							</div>
+						</div>
+
+						<div id="adjust-bar" style="display:none">
+							<button class="btn btn-sm" type="button" onclick="adjustFit('cover');renderAdjust()">铺满画布</button>
+							<button class="btn btn-sm" type="button" onclick="adjustFit('contain');renderAdjust()">适应画布</button>
+							<button class="btn btn-sm" type="button" onclick="adjust.rot=(adjust.rot+270)%360;adjustFit('cover');renderAdjust()">左转 90°</button>
+							<button class="btn btn-sm" type="button" onclick="adjust.rot=(adjust.rot+90)%360;adjustFit('cover');renderAdjust()">右转 90°</button>
+							<button class="btn btn-sm btn-primary" type="button" onclick="endAdjust()">应用</button>
+							<span class="hint">滚轮缩放 · 按住拖动平移</span>
+						</div>
+
+						<div id="gallery-bar">
+							<button class="btn btn-sm btn-primary" type="button" onclick="templateParking()">临时停车牌</button>
+							<button class="btn btn-sm" type="button" onclick="saveToGallery()">存到图库</button>
+							<span class="hint">图库存在本机浏览器里，最多 12 张，点缩略图即可取回。</span>
+						</div>
+						<div id="gallery"></div>
+
+						<div id="upload-bar">
+							<button class="btn btn-primary" type="button" onclick="upload_image()">立即上传到屏幕</button>
+							<span id="upload-tip">也可以把图片直接拖进上面的画布。</span>
+						</div>
+					</div>
+				</section>
+
+				<!-- 多图轮播：固件已撤下该功能，界面一并隐藏（保留代码便于以后恢复）
+				<section class="card">
+					<h3><span class="dot"></span>多图轮播</h3>
+					<p class="hint" style="margin:0 0 10px">图片存在价签里（12 个槽），到点自动切下一张。每张刷一次约 28 秒，间隔越短越费电。</p>
+					<div class="row">
+						<label class="field">间隔
+							<select id="rot-interval">
+								<option value="1">1 分钟</option>
+								<option value="5" selected>5 分钟</option>
+								<option value="10">10 分钟</option>
+								<option value="15">15 分钟</option>
+								<option value="20">20 分钟</option>
+								<option value="30">30 分钟</option>
+							</select>
+						</label>
+						<button class="btn btn-sm btn-accent" type="button" onclick="rotStart()">开启轮播</button>
+						<button class="btn btn-sm" type="button" onclick="rotStop()">关闭轮播</button>
+						<button class="btn btn-sm" type="button" onclick="rotNext()">立即下一张</button>
+						<button class="btn btn-sm" type="button" onclick="rotClear()">清空全部</button>
+					</div>
+					<div class="row" style="margin-top:10px">
+						<input type="file" id="rot-files" accept="image/*" multiple>
+						<button class="btn btn-sm btn-primary" type="button" onclick="rotUploadSelected()">上传到槽位</button>
+						<span class="hint">可选多张，按顺序填进空槽（每个约 30 秒）</span>
+					</div>
+					<div id="rot-slots" class="rot-slots"></div>
+				</section>
+				-->
+
+
+				<section class="card">
+					<h3><span class="dot"></span>时间</h3>
+					<div class="row">
+						<button id="time-setter" class="btn" type="button" onclick="setTime()">设置时间为: </button>
+						<label class="field">偏移 + <input type="number" max="24" min="0" id="hour-offset" value="0"> 小时</label>
+					</div>
+					<p class="hint" style="margin:10px 0 0">日历只在跨零点时自动重画；想立刻刷新就点上面的「重刷画面」。</p>
+				</section>
+
+				<details class="card">
+					<summary>高级：原始指令 / 显存直写</summary>
+					<div class="row">
+						<input type="text" id="cmdTXT" value="0055">
+						<button class="btn btn-sm" type="button" onclick="triggerEpdCmd(document.getElementById(&quot;cmdTXT&quot;).value);">发送指令</button>
+						<span class="hint">十六进制，直接写进 EPD 特征。</span>
+					</div>
+					<div id="tab_image" style="margin-top:12px">
+						<div class="row">
+							<input type="file" id="tiff_file" accept=".tiff,.tif">
+							<button class="btn btn-sm" type="button" onclick="upload_tiff_image();">上传 TIFF</button>
+							<button class="btn btn-sm" type="button" onclick="upload_epd_buffer();">上传下面这段显存</button>
+						</div>
+						<textarea id="buffer" rows="10" cols="90">00240219fffed5094098000000000000828ab4897f6b6aa129420000000a824008290042f7db6a8884a89248000554141244aa567e255624281440012490a10000d2400c790aa2a901020010000082822a091112554a954250480880000454500006490e4110097908802402a950a90a55724250041552a821008014020055400000205510420480010800a0000154105aa97008a111211088000aa000002982285444201404080200000550201240482a80a88042a000080800aa0002a814220400020128020a202005520080044108002000400228008020220a40000014420000000400805501001aa9040400010900000000000002441164ab4000012800000000000002900026aaa5100012014248008000040015203b5556422048000400020400104040034d52291909000000004000204000955ca9a954aaa0000200000000000000225655440220000000000000000000040bfad2bad0a4088080200000000200103edd1ad50500001012020000110001411bf569b892810000000002044000000e7f6e98ee0810248005e000010008050097dbaebba08000024a9500000000202f5d7555de55020008154000104493c2801fddb56a30882240ba9400012101e1af776b6db9670000084a50000044ebe923ddf6dad48a000023da9501001cc7cc477badb774a0088901baaa00159d61cc54ed76ddca1020000bd94900505effdd41bedb6b6142000096b6a40a866ec7ec40f5adbda00001222ad555c12915eff84ffed6d6c2504000153aaa6094abefffc35b7b6d820204047aca9448c241ffbad0fdadb748900010ed5552203b55ffffd476d6ddd2802041fb5555948ca8fbff63bf6b6b13120202beaaaa4011056ffe773dbdbd6620000af6aaaaac016177ff9fdad6d78d691003ddaaa921c2a9d7ff5f7f5b7a0cf80116f755555498970bfe5feaeda90ada400b5fd5544299214fff9dfb56dcb5fd042d556aa24d4c0493efffb6fb760ad5001adfaa5512149a0afffffdadac55fb10ab7df552c95a2153fffeef56f6116c0035f6954952c449157ffffdfbba54d5023ebffaaa804a595afdfff756d6a97a207eaed5545688068f3fff7eef7b1554043f5b564a2126a9487bfdff5ad4292b407def5eaa144905051dbfedef7b74e8503f3556ab49242820f6fffeb5aa75a6207dfeaaa4248a228a2bfff5bb7c54aa813eab555550a1085177fffed684b3a4003dbd755584cd350b9bfff5bda5eea5243fa79aaa20aa8a246dffbeeb572595003f596abd24528293abfdeb49459749403eed2a8b09a5490577dff92c26dca4121faaaab7418a28a5af7fe5438bab52801d55655d10645152daf79558a2ed95280faab52b624610ab6b5caaad53aa950207d56aad08024244b5555552a5d51488277ad52702100811a54aaaad728ac64003ed6a92584025996ab55552fb25699103ffaa570029054db4aaaabff912954409f5d55100000496bf956adffa0aa52823fab54e220424aaddf5b5bff8868aa000fb5ab300408277621495fff8d2555240edd54a0002009ab9d6d7dff902455400756ab512082455fe1253bff80550a1042b56ca002016965fa29bbff90624a810555b55000088126ffcebdfed6480a481eca42511000a4ab7fc17fffba6013205ba2fda001201115fd74bbfbae00808a5ee9052000104601efda1bee7b9105a92bb27bd209422495beb749bddefcf294beec0da020a08853ffdda7f377bff1614aba9ba000a2025beab6d08eddefd9282f4d2ab0004a2457bf6f55fbf77b7d914af2974002008a1bd5dac35ebdeffee12fbaa6b090242356ff774eebd7bdeed282ee16a00040413bb7bbebbefeffbf082b5ab552110129affded4debb7d6fc5e00a054a4080422fb6fb79ebddd7ff7ba42ab2ea02210054ffefad7d777fbbfdd1aa8b55404408a6b7bef5afddedefffe65546ab04520354beffabf5777f7f6f50007db5122a40a137fb7aafddd5fbff2a685b5700061046eddf53faf7ffaffd19507daa11280522177d55575d5bff6dc86d2edd0480880455f746ddf7fed17beb543ab6020a28db81ff8deebdab7fb7e4aa1f6b2848400777bd4777d77effd769b41add000405143bf785bafbedffa9ecd51f761090a0f62fdedf6f547deef5f6544baf0040112ebf7db5daf0177bbf77550ed540021937dffeeeefa01d6fbfbf549fa724044c7b5dd77b7a802da997dbaa8eab00840b7ffffbadaf001bf665eb8a875540104bf5ff6d77f5017d7ff07dca15ea040121db6dfbdd5e006fb7d695c58f6a400081fbffdeb7ea0857df626ce27d0a092425fffff5ed5c00eea78bff75faf5000191ffdb7b5bf6017f7d5fe1aff3ba4002043effd77d5e10bdaabdae3fc36e1048a2b7fffdd7ea0037ab6f55bf07fb4009b16feed6babe006f7fd895fd415d01020419fffbefd701e5ffaeabf637f64051495dfbfcb57a059a6adf5779515a00580273bfb73faf8067bdbf93e059eb044ca86fffffc57ac00fcaffe5d4a1b4007e8aeff6fdf9dfe01afff7e048215a103fdcf5dfefb6b5521fffbef99289aa013ff8ffffffff4bfdf6aafbfe8810d5025dfafffdbb6af4b77fffeffaa54aba131fe67fbfffffbe9ddbffff2ec000c9082ffdfdf7dfdaebe2faad1df33c40502207fdfffefb7f7ebd177e4afdd710de0297feffffeff5abefe9d57afe77486b119fffffffffdefebafff8ff771db4fd0a7fffffffbef7abefaa7eaf1b96d22aa51ffffffffffafebdffaff3edf7287f153fffffffffaf57ef6fdbfdced1d66aa55ffffffffbfbfabbfad7fafeb3b835555fffffffff7d5feeaff7fdef067236955fffffffffefeabbff77feeff2fa5b555ffffffff7fd7feedbdfdd7e35f835aabffffffffeefaabffef7fef75f843a555ffffffffffdffea0117fef37e762faaafffffffffb6aab154a7fe7f5aa875555dffffff77ffff0aaa95bd76edde1daaa7fffffdfffd50a91253f56fd56a3652afffffffffffd4a4c94958f5e8d01baaaffffffbdffa8a552aaaabebc4002d5555dffffddefe5292a494a95d5ea81f95577dfffbdffd4a4a5520f7bfe600355555dfffffdff8a95512952dfff62d1eaaaa5ffefbdfe29552ffffda3754d4175555a7ff7dbf8a5207ffffe12de46a9aa92a5aeffdff55409ffffff41219b50f4aaaabff7bbe492d7fffffe545ccd69a555555bfbdbcaaa4fffdfff23220ea9faaaaaaafbdba4953ffdfeefac954b50a555556dfbdb15497feffffffea92951faaaab557dda52557f73fbfffaa55250a54a5556fdc14aa5fdc7effff4548924f4aaaaab7d14a92bffaffffbf54a6a915aaaaab5be829557ef2fbfefb5291244e555555af055524efebfffbff4a54928b529556b4488954fef5ffffffa955290ea820aad1455493f8f1dfdfff9524c54b454a2aaaa892abf5fafeffff24aa2a4d12aa954a264a4be5fafffff79281542694494925f15557cbedffffdfca6e490742a4a453faa4afabfffbfeffc29120558915124bfa528fd7fffff7ffe8a4aa8660a4a9571a955fcbffefdfffe208904b9a0005261a492eefdfbffffff8a0a286492a9253b9549fe3fefffffdfc0b292b55400129f5255ff7ffff7fefdf208086aaa8a54449555ff3f3ffff7fff882408552b522b24893fffa7fdfdffffe20905495555a8aaa4bdffd3f7fffffbfda0025552244552553fdfd7dfffff7ffed00aaa9ff2aa4a9577ffaffff7fdfffb6a241457f5252952bfffa7fffff7feedb00281fff2c94a493fedd7ffdfdff7fed08a6e8bf41412aabf67cf7f7ffffffea205927fe9458924bfd7e5f7ff7ffffdd02254efe5520a927d8febffffffffdeb08953fff4a90955375ff7ffffff777d6404abffe25514917f4ffffffdfdfffdb025482fb5248a4abf2f7fdddffffffed102574ae95252a93f5fffffffeffff560485155448a49257f4fff7ffffff7dfb0024d52b2692494bbadfbffffbfdf7d5248aaaa951555527fd7d9fbbbff7ffad002525552a4924abfcbf5fffffdffff70104aaaa49249293fe7e5effffffff55249554aaa555554bbffebffffeffdfad800aaa00149248abfffd3ff777ff7db6824a41552a452a93f7f6bfdffffdff5a812d2a4a915ea549ffde7bffffeffe82510e49244abb522bfeff3fffffbff858042924aaa4619555dfff5f7eeeffe5452088aa9112b1a491ff9f9dfbffffca50520d124a427b924afb5fdffffffda50a08784928113faaaaef3ffffffff790a8945e0482849f49247e9dffdfbbbe5544216f5028204a5492be5ff6fdfffe9495045bc900aa2292a97f5fdffffffd4a22406efc95548849149e9f7ff7fdec212914bfb755540104425f5defdfdffaacca404bfd556b5421092f8fc77fffb9422492ded6aaad0008405dd7b7ff7df89942416ffd5555c4421207cb8ffdf7f245294bbb6eaaaa702080a7f3eff7fff9349406dffaaaab99042a017b96dfffb08a41236dad5554d6228051bfcbffdee9512805affa95575a8012046ae3ff7fd80a92275b6d5559696240912bbbfdfb6ca04083bff55556ad8c14041568d7edaa0a0806ddbd2aaaa96e815086af6d56b520824f7feea955b594e40221d555b55a84280badbb5aaaaccaa1200835b6add770b08ebfed5d56d55e700a821adad6baaf402ddef6aeaab18aad40208356bad5b5400f7fddf7daad5674148a005b5556d50235dff75d6ed2db5e80002005ef6b5000177eddf7fb5b4d6b92a90a400098880099eff77eaeaa955d40004012100232882ebffdd7fbb2db6bf49212804490f0003b6faf7dbead4d36a80484140002520157bffbef6f5756db7ea02081554ae0087adfff7bfbb59b6dd7890824001d45c0aeaeeddedd5555577af0a280926b83447dbffff7f6dabb7adfde081200dedd60fafff77d5eab55af6affe0404f75d580d76fdfdffb5aeed5bf56ff1555afdb43f6fffdf6eeab557bd5ffaafaab753502af5f777fbbb56dad7edbdbadadaa92277bafffedfed6b6d6977d6d5556b5688dfedfdeffab5ad57b6bd7b6d5aaaaa40aaf7efbddff555bad8d7adb555564513f7aafffffb6d6ed6adbb5ed6b555b2a2bd7dfef76ed5b56dd5adfb5bd52aba87efaafffffdb6ab5b2a6b2dad755aa50d5ed6ffddf75aadb6d696b6e8daad500ff76ffbffddd5756db9d557576d2aac9f7dbafffffeab56db155551695aaa442ab56dfffeebd55b6dd2540da4e9d450b7db77fff7beb5aab6a9354ae4aaab202ef6daffdffdaab5aba54a96b1575481ff5ae7f77eeead56dd54382a5aa8a202bded2affffbf55b56b92b565aadc4aa76fb6ddfffbfb56adb6683b3aaaab1445beeb75efbf6f6ad6da920db6aa8ab50b55bdaafdeffb555b5652b6552a2b5215afd6fddf7ddeab6abb44a5554b0dd416f56f6bfbefff5aadd6bad42d54b521755ba9ddfebef555555b46a652ab15447bed56bff7f7beaadb6dbf34a92adb10eddd596afeddfad6adb6aad468aa9621ffedaeb7fff7dd5ad55b1d94fa2b2a035fb693d5f6bd75556dadca515aaa9545bbfad4a9ffeefd56b6f6af447ea5550aeff52ad4ffb55555ab5bf56a96aaaa57bfdede52fdfaaab5556d5f575d5555557ffb6ba9efab55aaddb6eba7aea95295adaed5d4ffe97aad6adb7d96faa656a57fff766afeb6d6b6ad6daed3daa9192b9555b5adfffb7aaad7ab77eb7d52d4a56ffe9f54eed7dd556abdbabff5452295b56beb6afffaeb5b5ad6dfedbd549554abbd54baffdb7d6aadb5b5755eb4524abaa2b6eadffdd756eb5b7fdb5555292aadaeadb5fef77dbb5dedd575555124a556b55768affbdeed5536dfeaaaa8929abbead92adbeef7bf6bdb756a95524a5accd5554abfbfbaf7b56dafb6a524a95d75354925defb6fbdaeb6faea954255279daaa4c877fffdeff5ab5fbaaaa29295eaad5b25dfeedf7db6ddead524aa54557ef6d2a9fefff5dfdb6b5d5a9525554ad77b2d54f7fd5ff6f55db5aa548954937ddd5525bfbfff7fdeeb7eaa9552524ad6eeea94fff6f7ddfb5dd2d54a255b557b75ba52f7ffbfff6d6abd48a910b57aadbecb5bdeddfdedfb5f6556aaaaad5556d56dc5ffff77bfedb2daa9544576bd6d5557667fffdfffbaddb2a552aaaaeab7aa6d542ddb7ff6fd6b6a95542adfebdadb5491bfffffbff7b6fa52ab4b757aa56ad245577dbefbd95ba9552555dfacabb6aaa85df7fbef76d6da94aaa56aeb54aa4a564bdffffffd6d7a55552abb6d5b552a82557feffdaeb7a92aa4ab6cb6d554d15449ffbffffbad7ea4929576256aeb2a5255feffbfed76d7555555abdd2bb55129536ffffb76ab7a292aaabcabb6baea444bfffefffaddafc495554b7d56edba9555bffbffeb6bd12a556afb555b6ad6a852fbdfff75b6ada11555adaaabb76ea14bff7fedd6adaada4aaadaad4ad5ba9555dfffffaadad5552ab56ab6aafaa6d552fdff7fb6af2d5a954ab54955557aaa4af7f7fed5b5b5ad2aaaad556a574aaa553fdff75adaaab495555555452aae55a8bffddf56aead56492aaaa932ad75aa4aadb7ff6b7252a91295555589555554555fbafd55592a4488492deaaaaaaaa64ab68add5ad54d2a2324aa555d555552524eb57aab5aa54114956a9aa5556a195552aaab6d694a94a2c95556ab55a9464aaaa55555aa55200925555b55554429</textarea>
+					</div>
+				</details>
+			</main>
+
+			<aside>
+				<div class="card log-card">
+					<h3><span class="dot"></span>日志 <span class="hint">蓝色为设备回传</span></h3>
+					<div class="row" style="margin-bottom:10px">
+						<button class="btn btn-sm" type="button" onclick="copyLog()">复制全部</button>
+						<button class="btn btn-sm btn-ghost" type="button" onclick="document.getElementById('log').innerHTML = '';">清空</button>
+					</div>
+					<div id="log-box">
+						<div id="log"></div>
+					</div>
+				</div>
+			</aside>
+		</div>
+	</div>
+
+	<script>let bleDevice;
+		let gattServer;
+		let epdService;
+		let rxtxService;
+		let epdCharacteristic;
+		let rxtxCharacteristic;
+		let reconnectTrys = 0;
+
+		function delay(delayInms) {
+		  return new Promise(resolve => {
+			setTimeout(() => {
+			  resolve(2);
+			}, delayInms);
+		  });
+		}
+
+		let devLogBuf = '';
+		let rxPackets = 0;
+
+		function resetVariables() {
+			devLogBuf = '';
+			rxPackets = 0;
+			gattServer = null;
+			epdService = null;
+			epdCharacteristic = null;
+			rxtxCharacteristic = null;
+			rxtxService = null;
+			document.getElementById("log").value = '';
+		}
+
+		async function handleError(error) {
+			console.log(error);
+			resetVariables();
+			if (bleDevice == null)
+				return;
+			if (reconnectTrys <= 5) {
+				reconnectTrys++;
+				await connect();
+			}
+			else {
+				addLog("Was not able to connect, aborting");
+				reconnectTrys = 0;
+			}
+		}
+
+		function logProps(tag, ch) {
+			const p = ch.properties || {};
+			addLog(`> [${tag}] write=${!!p.write} writeNoResp=${!!p.writeWithoutResponse} notify=${!!p.notify}`);
+		}
+
+		function withTimeout(promise, ms, what) {
+			return Promise.race([
+				promise,
+				new Promise((_, reject) => setTimeout(() => reject(new Error('超时 ' + ms + 'ms 无响应')), ms))
+			]);
+		}
+
+		/* 统一的 BLE 写入。安卓 Chrome 对“只允许无响应写入”的特征调用
+		 * writeValueWithResponse() 会一直挂着不返回，所以这里：
+		 * 1) 先看 ch.properties 决定用哪个 API；2) 每次写入加超时兜底。 */
+		async function bleWrite(ch, data, tag) {
+			if (!ch) {
+				addLog('服务不可用。蓝牙链接上了吗？');
+				return false;
+			}
+			const buf = (data instanceof Uint8Array) ? data : new Uint8Array(data);
+			const p = ch.properties || {};
+			let tries;
+			if (p.write && !p.writeWithoutResponse) tries = ['writeValueWithResponse'];
+			else if (!p.write && p.writeWithoutResponse) tries = ['writeValueWithoutResponse'];
+			else tries = ['writeValueWithResponse', 'writeValueWithoutResponse', 'writeValue'];
+
+			for (const name of tries) {
+				if (typeof ch[name] !== 'function') continue;
+				try {
+					await withTimeout(ch[name](buf), 2500, name);
+					return true;
+				} catch (e) {
+					addLog('写入失败(' + (tag || '') + ') ' + name + ': ' + (e && e.message ? e.message : e));
+				}
+			}
+			return false;
+		}
+
+		async function sendCommand(cmd) {
+			return bleWrite(epdCharacteristic, cmd, 'EPD');
+		}
+
+		async function clearScreen(cmd) {
+			addLog('刷屏')
+			await triggerEpdCmd(`00${cmd}`);
+			await triggerEpdCmd('01')
+		}
+
+		async function rxTxSendCommand(cmd) {
+			return bleWrite(rxtxCharacteristic, cmd, 'RX/TX');
+		}
+
+		async function upload_tiff_image() {
+			const startTime = new Date().getTime();
+			const buffer = await document.getElementById('tiff_file').files[0].arrayBuffer();
+			const arr = bytesToHex(buffer);
+
+			addLog(`开始上传tiff, 大小 ${arr.length/1024}KB`);
+
+			await sendCommand(hexToBytes("0000"));
+
+			await sendCommand(hexToBytes("020000"));
+
+			const step = 480;
+			let partIndex = 0;
+			for (let i = 0; i < arr.length; i += step) {
+				addLog(`正在上传第${partIndex+1}块. 块大小: ${step + 1}byte`);
+				await sendCommand(hexToBytes("03" + arr.slice(i, i + step)));
+				partIndex += 1;
+			}
+
+			await sendCommand(hexToBytes("04"));
+			addLog(`上传tiff完成，耗时${(new Date().getTime() - startTime)/1000}s`);
+		}
+
+		async function sendBufferData(value, type) {
+			addLog(`开始发送图片模式:${type}, 大小 ${value.length/2/1024}KB`);
+			let code = 'ff';
+			if (type === 'bwr') {
+				code = '00';
+			}
+			const step = 480;
+			let partIndex = 0;
+			for (let i = 0; i < value.length; i += step) {
+				addLog(`正在发送第${partIndex+1}块. 块大小: ${step/2 + 4}byte. 起始位置: ${i/2}`);
+				await sendCommand(hexToBytes("03" + code + intToHex(i / 2, 2) + value.substring(i, i + step)));
+				partIndex += 1;
+			}
+		}
+
+		/* ---------------- 多图轮播 ---------------- */
+		const ROT_KEY = 'p213_rot_slots_v1';
+		let rotSlots = {};
+		try { rotSlots = JSON.parse(localStorage.getItem(ROT_KEY) || '{}') || {}; } catch (e) { rotSlots = {}; }
+		function rotSave() { try { localStorage.setItem(ROT_KEY, JSON.stringify(rotSlots)); } catch (e) {} }
+		function rotRender() {
+			const box = document.getElementById('rot-slots');
+			if (!box) return;
+			box.innerHTML = '';
+			for (let i = 0; i < 12; i++) {
+				const d = document.createElement('div');
+				const has = rotSlots[i];
+				d.className = 'slot' + (has ? ' filled' : '');
+				d.innerHTML = '<span class="no">' + (i + 1) + '</span>' + (has ? '<img src="' + has.thumb + '">' : '空');
+				if (has) d.title = has.name;
+				box.appendChild(d);
+			}
+		}
+		async function rotStart() {
+			const iv = parseInt(document.getElementById('rot-interval').value, 10) || 5;
+			await triggerRxTxCmd('d0' + iv.toString(16).padStart(2, '0'));
+			addLog('已开启轮播：每 ' + iv + ' 分钟一张');
+		}
+		async function rotStop() { await triggerRxTxCmd('d1'); addLog('已关闭轮播，回到上一种模式'); }
+		async function rotNext() { await triggerRxTxCmd('d2'); addLog('切到下一张'); }
+		async function rotClear() {
+			if (!confirm('清空价签里全部 12 个图片槽？')) return;
+			await triggerRxTxCmd('d3');
+			rotSlots = {}; rotSave(); rotRender();
+			addLog('已清空图片仓库');
+		}
+		function rotDrawCover(img) {
+			const c = document.getElementById('canvas');
+			const ctx = c.getContext('2d');
+			ctx.fillStyle = 'white';
+			ctx.fillRect(0, 0, c.width, c.height);
+			const s = Math.max(c.width / img.width, c.height / img.height);
+			const w = img.width * s, h = img.height * s;
+			ctx.imageSmoothingEnabled = true;
+			ctx.drawImage(img, (c.width - w) / 2, (c.height - h) / 2, w, h);
+			convert_dithering();
+		}
+		async function rotUploadOne(slot, img, name) {
+			rotDrawCover(img);
+			await sendCommand(hexToBytes('0000'));
+			await sendCommand(hexToBytes('020000'));
+			await sendBufferData(bytesToHex(canvas2bytes(document.getElementById('canvas'), 'bw')), 'bw');
+			await sendBufferData(bytesToHex(canvas2bytes(document.getElementById('canvas'), 'bwr')), 'bwr');
+			await sendCommand(hexToBytes('05' + slot.toString(16).padStart(2, '0')));
+			rotSlots[slot] = { name: name, thumb: document.getElementById('canvas').toDataURL('image/png') };
+			rotSave(); rotRender();
+			addLog('槽 ' + (slot + 1) + ' 已保存：' + name);
+		}
+		function rotLoadImage(file) {
+			return new Promise((resolve, reject) => {
+				const url = URL.createObjectURL(file);
+				const img = new Image();
+				img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+				img.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
+				img.src = url;
+			});
+		}
+		async function rotUploadSelected() {
+			const files = Array.from(document.getElementById('rot-files').files || []);
+			if (!files.length) { addLog('先选择图片'); return; }
+			const free = [];
+			for (let i = 0; i < 12 && free.length < files.length; i++) if (!rotSlots[i]) free.push(i);
+			if (free.length < files.length) { addLog('空槽不够（剩 ' + free.length + ' 个），先清空一些'); return; }
+			for (let k = 0; k < files.length; k++) {
+				let img;
+				try { img = await rotLoadImage(files[k]); } catch (e) { addLog('读取失败：' + files[k].name); continue; }
+				addLog('正在上传 ' + (k + 1) + '/' + files.length + ' → 槽 ' + (free[k] + 1));
+				await rotUploadOne(free[k], img, files[k].name);
+			}
+			addLog('批量上传完成');
+		}
+
+		async function upload_image() {
+			const canvas = document.getElementById('canvas');
+
+
+			const startTime = new Date().getTime();
+
+
+			await sendCommand(hexToBytes("0000"));
+
+			await sendCommand(hexToBytes("020000"));
+
+			// 方向在固件里统一处理（驱动按 gate 逆序送显存，抵消玻璃的左右镜像），
+			// 所以这里永远按"正常方向"打包。
+			await sendBufferData(bytesToHex(canvas2bytes(canvas, 'bw')), 'bw')
+			await sendBufferData(bytesToHex(canvas2bytes(canvas, 'bwr')), 'bwr')
+
+			await sendCommand(hexToBytes("0101"))
+
+			addLog(`刷新完成，耗时${(new Date().getTime() - startTime)/1000}s`);
+		}
+
+		async function upload_epd_buffer() {
+			const startTime = new Date().getTime();
+			const value = document.getElementById('buffer').value.replace(/(?:\r\n|\r|\n|,|0x| )/g, '');
+
+			addLog(`开始刷新屏幕内存, 大小 ${value.length/1024}KB`);
+
+			await sendCommand(hexToBytes("0000"));
+
+			await sendCommand(hexToBytes("020000"));
+
+			await sendBufferData(value, 'bw');
+
+			await delay(150);
+
+			await sendCommand(hexToBytes("0101"))
+
+			addLog(`刷新完成，耗时${(new Date().getTime() - startTime)/1000}s`);
+		}
+
+		async function setTime() {
+			const { unixNow, localeTimeString, year, month, day, week } = getUnixTime();
+
+		  	addLog("时间设置为: " + localeTimeString + " : dd" + intToHex(unixNow, 4));
+		  	await rxTxSendCommand(hexToBytes('dd' +
+					[intToHex(unixNow, 4), intToHex(year, 2), intToHex(month, 1), intToHex(day, 1), intToHex(week, 1)].join('')));
+
+			await rxTxSendCommand(hexToBytes('e2'))
+		}
+
+		async function triggerRxTxCmd(cmd) {
+			addLog(`发送指令: ${cmd}`)
+			await rxTxSendCommand(hexToBytes(cmd));
+		}
+
+		async function triggerEpdCmd(cmd) {
+			addLog(`发送指令: ${cmd}`)
+			await sendCommand(hexToBytes(cmd));
+		}
+
+		function disconnect() {
+			resetVariables();
+			addLog('链接已断开.');
+			setStatus('未连接', 'off');
+			document.getElementById("connectbutton").innerHTML = '链接';
+		}
+
+		async function preConnect() {
+			if (gattServer != null && gattServer.connected) {
+				if (bleDevice != null && bleDevice.gatt.connected)
+					bleDevice.gatt.disconnect();
+			}
+			else {
+				reconnectTrys = 0;
+				bleDevice = await navigator.bluetooth.requestDevice({ optionalServices: ['0000221f-0000-1000-8000-00805f9b34fb', '00001f10-0000-1000-8000-00805f9b34fb', '13187b10-eba9-a3ba-044e-83d3217d9a38'], acceptAllDevices: true });
+				await bleDevice.addEventListener('gattserverdisconnected', disconnect);
+				try {
+					await connect();
+				} catch (e) {
+					await handleError(e);
+				}
+			}
+		}
+
+		async function connectRXTX() {
+			rxtxService = await gattServer.getPrimaryService('00001f10-0000-1000-8000-00805f9b34fb');
+			addLog('> 找到串口服务');
+
+			rxtxCharacteristic = await rxtxService.getCharacteristic('00001f1f-0000-1000-8000-00805f9b34fb');
+			logProps('0x1f1f', rxtxCharacteristic);
+			addLog('> 串口服务已链接');
+		}
+
+		async function reConnect() {
+			connectTrys = 0;
+			if (bleDevice != null && bleDevice.gatt.connected)
+				bleDevice.gatt.disconnect();
+			resetVariables();
+			addLog("重新链接");
+			setTimeout(async function () { await connect(); }, 300);
+		}
+
+		async function connect() {
+			if (epdCharacteristic == null) {
+				addLog("正在链接: " + bleDevice.name);
+
+				gattServer = await bleDevice.gatt.connect();
+				addLog('> 找到GATT服务器');
+
+				epdService = await gattServer.getPrimaryService('13187b10-eba9-a3ba-044e-83d3217d9a38');
+				addLog('> 找到可用服务');
+
+				epdCharacteristic = await epdService.getCharacteristic('4b646063-6264-f3a7-8941-e65356ea82fe');
+				logProps('EPD', epdCharacteristic);
+				addLog('> 服务已连接');
+
+				await epdCharacteristic.startNotifications();
+
+				epdCharacteristic.addEventListener('characteristicvaluechanged', (event) => {
+					const bytes = new Uint8Array(event.target.value.buffer);
+					rxPackets++;
+					if (typeof setStatus === 'function')
+						setStatus('已连接 · 已收 ' + rxPackets + ' 包', 'on');
+					// 固件日志帧：首字节 0xFE，后面是 UTF-8 文本（可能分多包）
+					if (bytes.length > 0 && bytes[0] === 0xFE) {
+						devLogBuf += new TextDecoder().decode(bytes.slice(1));
+						let idx;
+						while ((idx = devLogBuf.indexOf('\n')) >= 0) {
+							const line = devLogBuf.slice(0, idx).replace(/\r$/, '');
+							devLogBuf = devLogBuf.slice(idx + 1);
+							if (line.length) addLog('[设备] ' + line);
+						}
+						if (devLogBuf.length > 200) {   // 长时间没有换行也要吐出来
+							addLog('[设备] ' + devLogBuf);
+							devLogBuf = '';
+						}
+						return;
+					}
+					const count = parseInt('0x' + bytesToHex(event.target.value.buffer));
+					addLog(`> [来自屏幕]: 收到${count} byte数据`);
+				});
+
+				document.getElementById("connectbutton").innerHTML = '断开';
+					if (typeof setStatus === 'function') setStatus('已连接 ' + (bleDevice && bleDevice.name ? bleDevice.name : ''), 'on');
+				await connectRXTX();
+			}
+		}
+
+		function setStatus(statusText) {
+			document.getElementById("status").innerHTML = statusText;
+		}
+
+		function envCheck() {
+			const ua = navigator.userAgent;
+			addLog('[环境] ' + (window.isSecureContext ? '安全上下文 ✓' : '非安全上下文 ✗(蓝牙会被禁用)')
+				+ ' · ' + (/Android/i.test(ua) ? 'Android' : /iPhone|iPad/i.test(ua) ? 'iOS(不支持蓝牙)' : '桌面')
+				+ ' · bluetooth=' + (navigator.bluetooth ? '有' : '无'));
+			if (!navigator.bluetooth) addLog('[环境] 这个浏览器不支持 Web Bluetooth，请用安卓 Chrome 或桌面 Chrome/Edge');
+			if (!window.isSecureContext) addLog('[环境] 请用 http://localhost 或 https 打开，file:// 不能用蓝牙');
+		}
+		window.addEventListener('load', envCheck);
+
+		function addLog(logTXT) {
+			const today = new Date();
+			const time = ("0" + today.getHours()).slice(-2) + ":" + ("0" + today.getMinutes()).slice(-2) + ":" + ("0" + today.getSeconds()).slice(-2) + " : ";
+
+			const dom = document.getElementById("log");
+
+			const esc = String(logTXT).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+			const cls = /^\[设备\]/.test(logTXT) ? ' class="dev"' : '';
+			dom.innerHTML += '<div' + cls + '><span class="ts">' + time + '</span>' + esc + '</div>';
+			dom.scrollTop = dom.scrollHeight;
+		}
+
+		function getUnixTime() {
+			const hourOffset = document.getElementById('hour-offset').value;
+		  	const unixNow = Math.round(Date.now() / 1000)+(60*60*hourOffset)  - new Date().getTimezoneOffset() * 60;
+
+			const date = new Date((unixNow + new Date().getTimezoneOffset() * 60)*1000);
+		  	const localeTimeString = date.toLocaleTimeString();
+
+			return {unixNow, localeTimeString, year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate(), week: date.getDay() || 7}
+		}
+
+		async function update_image () {
+			const image_file = document.getElementById('image_file');
+			if (image_file.files.length > 0) {
+				const file = image_file.files[0];
+
+				const canvas = document.getElementById("canvas");
+				const ctx = canvas.getContext("2d");
+
+				const image = new Image();
+				image.src = URL.createObjectURL(file);
+				image.onload = function(event) {
+					URL.revokeObjectURL(this.src);
+					beginAdjust(image);
+				}
+			}
+		}
+
+		function get_position(canvas, x, y) {
+			const rect = canvas.getBoundingClientRect();
+			if (!rect.width || !rect.height) return { x: -1, y: -1 };
+			return {
+				x: (x - rect.left) * (canvas.width / rect.width),
+				y: (y - rect.top) * (canvas.height / rect.height)
+			};
+		}
+
+		/* ---------- 图片调整：缩放 / 平移 / 旋转 ---------- */
+		const adjust = { on: false, img: null, scale: 1, ox: 0, oy: 0, rot: 0 };
+
+		function adjustFit(mode) {   /* mode: 'cover' | 'contain' */
+			const canvas = document.getElementById('canvas');
+			if (!adjust.img) return;
+			const rot = ((adjust.rot % 180) + 180) % 180;
+			const iw = rot === 90 ? adjust.img.height : adjust.img.width;
+			const ih = rot === 90 ? adjust.img.width : adjust.img.height;
+			const kx = canvas.width / iw, ky = canvas.height / ih;
+			adjust.scale = mode === 'cover' ? Math.max(kx, ky) : Math.min(kx, ky);
+			adjust.ox = (canvas.width - iw * adjust.scale) / 2;
+			adjust.oy = (canvas.height - ih * adjust.scale) / 2;
+		}
+
+		function renderAdjust() {
+			const canvas = document.getElementById('canvas');
+			const ctx = canvas.getContext('2d');
+			ctx.fillStyle = 'white';
+			ctx.fillRect(0, 0, canvas.width, canvas.height);
+			if (!adjust.img) return;
+			ctx.save();
+			ctx.translate(adjust.ox + canvas.width / 2 * 0, adjust.oy);
+			ctx.translate(0, 0);
+			ctx.scale(adjust.scale, adjust.scale);
+			ctx.translate(adjust.img.width / 2, adjust.img.height / 2);
+			ctx.rotate(adjust.rot * Math.PI / 180);
+			ctx.drawImage(adjust.img, -adjust.img.width / 2, -adjust.img.height / 2);
+			ctx.restore();
+		}
+
+		function beginAdjust(img) {
+			adjust.img = img;
+			adjust.rot = 0;
+			adjust.on = true;
+			adjustFit('cover');
+			renderAdjust();
+			updateAdjustUI(true);
+			addLog('图片已载入：滚轮缩放 / 拖动平移 / 旋转按钮调整，满意后点「应用」');
+		}
+
+		function updateAdjustUI(on) {
+			const bar = document.getElementById('adjust-bar');
+			if (bar) bar.style.display = on ? 'flex' : 'none';
+		}
+
+		function endAdjust() {
+			pushHistory();
+			adjust.on = false;
+			updateAdjustUI(false);
+			convert_dithering();
+			addLog('已应用图片调整');
+		}
+
+		function clear_canvas() {
+			if(confirm('确认清除屏幕?')) {
+				pushHistory();
+				const canvas = document.getElementById('canvas');
+				const ctx = canvas.getContext("2d");
+				ctx.fillStyle = 'white';
+				ctx.fillRect(0, 0, canvas.width, canvas.height);
+			}
+		}
+
+		/* ---------- 撤销 / 重做 ---------- */
+		const undoStack = [];
+		const redoStack = [];
+		const UNDO_MAX = 20;
+
+		function canvasSnap() {
+			const c = document.getElementById('canvas');
+			return c.getContext('2d').getImageData(0, 0, c.width, c.height);
+		}
+
+		function pushHistory() {
+			undoStack.push(canvasSnap());
+			if (undoStack.length > UNDO_MAX) undoStack.shift();
+			redoStack.length = 0;
+		}
+
+		function restoreSnap(d) {
+			const c = document.getElementById('canvas');
+			c.getContext('2d').putImageData(d, 0, 0);
+		}
+
+		function undo() {
+			if (!undoStack.length) { addLog('没有可撤销的操作了'); return; }
+			redoStack.push(canvasSnap());
+			restoreSnap(undoStack.pop());
+		}
+
+		function redo() {
+			if (!redoStack.length) { addLog('没有可重做的操作了'); return; }
+			undoStack.push(canvasSnap());
+			restoreSnap(redoStack.pop());
+		}
+
+		/* ---------- 模板：临时停车牌 ---------- */
+		function templateParking() {
+			const saved = localStorage.getItem('p213_phone') || '';
+			const phone = prompt('输入挪车电话（留空则用占位号码）', saved);
+			if (phone === null) return;                       /* 点了取消 */
+			localStorage.setItem('p213_phone', phone);
+
+			const c = document.getElementById('canvas');
+			const ctx = c.getContext('2d');
+			const CN = "'Microsoft YaHei', 'SimHei', 'PingFang SC', sans-serif";
+
+			pushHistory();
+			ctx.fillStyle = 'white';
+			ctx.fillRect(0, 0, c.width, c.height);
+
+			/* 红框 */
+			ctx.strokeStyle = 'red';
+			ctx.lineWidth = 4;
+			ctx.strokeRect(4, 4, c.width - 8, c.height - 8);
+
+			const d = new Date();
+			const ymd = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+
+			ctx.textAlign = 'center';
+			ctx.textBaseline = 'middle';
+
+			ctx.fillStyle = 'black';
+			ctx.font = "bold 34px " + CN;
+			ctx.fillText('临时停车', c.width / 2, 34);
+
+			ctx.fillStyle = 'red';
+			ctx.font = "bold 28px " + CN;
+			ctx.fillText(phone.trim() || '138 0000 0000', c.width / 2, 72);
+
+			ctx.fillStyle = 'black';
+			ctx.font = "15px " + CN;
+			ctx.fillText('挪车请拨打 · ' + ymd, c.width / 2, 101);
+
+			ctx.textAlign = 'start';
+			ctx.textBaseline = 'alphabetic';
+
+			convert_dithering();
+			editor.style.display = 'none';
+			addLog('已生成临时停车牌模板');
+		}
+
+		/* ---------- 本地图库（存浏览器 localStorage） ---------- */
+		const GALLERY_KEY = 'p213_gallery_v1';
+		const GALLERY_MAX = 12;
+
+		function galleryLoad() {
+			try { return JSON.parse(localStorage.getItem(GALLERY_KEY) || '[]'); }
+			catch (e) { return []; }
+		}
+
+		function renderGallery() {
+			const box = document.getElementById('gallery');
+			if (!box) return;
+			const list = galleryLoad();
+			box.innerHTML = '';
+			list.forEach((data, i) => {
+				const d = document.createElement('div');
+				d.className = 'thumb';
+				const img = document.createElement('img');
+				img.src = data;
+				img.title = '点一下取回画布';
+				img.onclick = function () { useGallery(i); };
+				const del = document.createElement('button');
+				del.textContent = '×';
+				del.title = '删除这张';
+				del.onclick = function (ev) { ev.stopPropagation(); deleteGallery(i); };
+				d.appendChild(img);
+				d.appendChild(del);
+				box.appendChild(d);
+			});
+		}
+
+		function saveToGallery() {
+			const c = document.getElementById('canvas');
+			const list = galleryLoad();
+			list.unshift(c.toDataURL('image/png'));
+			while (list.length > GALLERY_MAX) list.pop();
+			try {
+				localStorage.setItem(GALLERY_KEY, JSON.stringify(list));
+				addLog('已存到图库（共 ' + list.length + ' 张）');
+			} catch (e) {
+				addLog('图库保存失败：浏览器存储空间不够');
+			}
+			renderGallery();
+		}
+
+		function deleteGallery(i) {
+			const list = galleryLoad();
+			list.splice(i, 1);
+			localStorage.setItem(GALLERY_KEY, JSON.stringify(list));
+			renderGallery();
+		}
+
+		function useGallery(i) {
+			const list = galleryLoad();
+			if (!list[i]) return;
+			const img = new Image();
+			img.onload = function () { beginAdjust(this); };
+			img.src = list[i];
+		}
+
+		function convert_dithering() {
+			const canvas = document.getElementById('canvas');
+			const ctx = canvas.getContext("2d");
+			const mode = document.getElementById('dithering').value;
+			if (mode.startsWith('bwr')) {
+				ditheringCanvasByPalette(canvas, bwrPalette, mode);
+			} else {
+				dithering(ctx, canvas.width, canvas.height, parseInt(document.getElementById('threshold').value), mode);
+			}
+		}
+
+		document.body.onload = () => {
+			setInterval(() => {
+				const { localeTimeString, year, month, day, week } = getUnixTime();
+				document.getElementById('time-setter').innerText = `设置时间为：${year}-${month}-${day} ${localeTimeString} 星期${week}`;
+			}, 1000);
+
+			const canvas = document.getElementById('canvas');
+			const ctx = canvas.getContext("2d");
+			ctx.fillStyle = 'white';
+			ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+			let is_allow_drawing = false;
+			let is_allow_move_editor = false;
+			let brushSize = 3;
+			const image_mode = document.getElementById('canvas-mode');
+			const paint_size = document.getElementById('paint-size');
+			const paint_color = document.getElementById('paint-color');
+			const editor = document.getElementById('edit-font');
+			const font = document.getElementById('font');
+			document.getElementById('dithering').value = 'bwr_Atkinson';
+			image_mode.value = 'paint';
+			paint_color.value = 'black';
+			font.value = '黑体';
+			ctx.lineCap = 'round';
+			ctx.lineJoin = 'round';
+
+			const brushCursor = document.getElementById('brush-cursor');
+
+			/* 当前实际用的颜色：橡皮擦模式固定用白色（墨水屏里白色就是擦掉） */
+			function strokeColor() {
+				return image_mode.value === 'erase' ? 'white' : paint_color.value;
+			}
+
+			function updateBrushCursor(e) {
+				if (!brushCursor) return;
+				const mode = image_mode.value;
+				if (mode !== 'paint' && mode !== 'erase') { brushCursor.style.display = 'none'; return; }
+				const r = canvas.getBoundingClientRect();
+				const sc = r.width ? r.width / canvas.width : 1;
+				const d = Math.max(2, paint_size.value * sc);
+				brushCursor.style.display = 'block';
+				brushCursor.style.width = d + 'px';
+				brushCursor.style.height = d + 'px';
+				brushCursor.style.left = (e.clientX - r.left) + 'px';
+				brushCursor.style.top = (e.clientY - r.top) + 'px';
+			}
+
+			document.addEventListener('keydown', function (e) {
+				const typing = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+				if ((e.ctrlKey || e.metaKey) && !typing) {
+					if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+					if (e.key === 'y' || e.key === 'Y') { e.preventDefault(); redo(); return; }
+				}
+				if (typing) return;
+				if (e.key === 'e' || e.key === 'E') {
+					e.preventDefault();
+					image_mode.value = (image_mode.value === 'erase') ? 'paint' : 'erase';
+					image_mode.onchange({ target: image_mode });
+					addLog('模式：' + (image_mode.value === 'erase' ? '橡皮擦' : '画笔'));
+				}
+			});
+
+			function canvasScale() {
+				const r = canvas.getBoundingClientRect();
+				return r.width ? (r.width / canvas.width) : 1;
+			}
+
+			/* 文本框用「画布像素坐标」记录位置，再乘缩放比转成 CSS 像素，
+			 * 这样不管画布在屏幕上显示多大，落点都跟画布一致。 */
+			function placeEditor(cx, cy, resetText) {
+				const s = canvasScale();
+				editor.dataset.cx = cx;
+				editor.dataset.cy = cy;
+				if (resetText) editor.value = '';
+				editor.style.display = 'block';
+				editor.style.left = (cx * s) + 'px';
+				editor.style.top = (cy * s) + 'px';
+				editor.style.fontSize = (paint_size.value * 10 * s) + 'px';
+				editor.style.height = (paint_size.value * 10 * s) + 'px';
+				editor.style.color = paint_color.value;
+				editor.style.fontFamily = font.value;
+				editor.style.fontWeight = 'bold';
+			}
+
+			editor.onmousemove = function (e) {
+				if (!is_allow_move_editor) return;
+				const { x, y } = get_position(canvas, e.clientX, e.clientY);
+				if (x < 0 || y < 0 || x > canvas.width || y > canvas.height) return;
+				placeEditor(Math.round(x), Math.round(y));
+			}
+
+			editor.onmousedown = function (e) {
+				is_allow_move_editor = true;
+			}
+
+			editor.onmouseup = function (e) {
+				is_allow_move_editor = false;
+			}
+
+			document.getElementById('update-text').onclick = function () {
+				if (!editor.value.length) {
+					alert('请先输入文字');
+					return;
+				}
+				const cx = parseInt(editor.dataset.cx || 0, 10);
+				const cy = parseInt(editor.dataset.cy || 0, 10);
+				pushHistory();
+				editor.style.display = 'none';
+				ctx.beginPath();
+				ctx.font = `bold ${paint_size.value * 10}px ${font.value}`;
+				ctx.fillStyle = paint_color.value;
+				ctx.textBaseline = 'top';
+				ctx.fillText(editor.value, cx, cy);
+			}
+
+			/* 橡皮擦和画笔各自记住自己的粗细 */
+			let eraseSize = 8;
+			let lastMode = image_mode.value;
+
+			image_mode.onchange = function (e) {
+				if (lastMode !== 'erase' && image_mode.value === 'erase') {
+					eraseSize = Math.max(eraseSize, 4);      /* 橡皮默认粗一点 */
+					paint_size.value = eraseSize;
+				} else if (lastMode === 'erase' && image_mode.value !== 'erase') {
+					eraseSize = parseInt(paint_size.value, 10) || 8;
+					paint_size.value = brushSize;
+				}
+				if (image_mode.value !== 'erase') brushSize = parseInt(paint_size.value, 10) || 3;
+				lastMode = image_mode.value;
+
+				if (image_mode.value === 'font') {
+					document.getElementById('update-text').style.display = 'inline-block';
+					document.getElementById('font').style.display = 'inline-block';
+
+					placeEditor(8, 8);
+					editor.style.left = `${e.clientX}px`;
+					editor.style.top = `${e.clientY}px`;
+					return;
+				}
+				document.getElementById('update-text').style.display = 'none';
+				document.getElementById('font').style.display = 'none';
+				editor.style.display='none';
+			}
+
+			paint_size.onchange = function () {
+				if (image_mode.value === 'font') {
+					editor.style.fontSize =  `${paint_size.value * 10}px`;
+				}
+			}
+
+			paint_color.onchange = function () {
+				if (image_mode.value === 'font') {
+					editor.style.color = paint_color.value;
+				}
+			}
+
+			font.onchange = function () {
+				if (image_mode.value === 'font') {
+					editor.style.fontFamily = font.value;
+				}
+			}
+
+			canvas.onmousedown = function(e) {
+				let ele = get_position(canvas, e.clientX, e.clientY)
+				let { x, y } = ele
+
+				if (adjust.on) {                       /* 调整图片：拖动平移 */
+					is_allow_move_editor = false;
+					adjust._drag = { x: e.clientX, y: e.clientY, ox: adjust.ox, oy: adjust.oy };
+					e.preventDefault();
+					return;
+				}
+
+				pushHistory();
+
+				switch (image_mode.value) {
+					case 'paint':
+					case 'erase':
+						is_allow_drawing = true;
+						ctx.beginPath();
+						ctx.moveTo(x, y);
+						ctx.lineCap = 'round';
+						ctx.lineJoin = 'round';
+						break;
+					case 'font':
+						placeEditor(Math.round(x), Math.round(y), true);   /* 新建 = 空文本框 */
+						editor.focus();
+						break
+					default:
+						break;
+				}
+			};
+
+			canvas.onmousemove = (e) => {
+				let ele = get_position(canvas, e.clientX, e.clientY)
+				let { x, y } = ele;
+
+				if (adjust.on && adjust._drag) {
+					const s = canvasScale() || 1;
+					adjust.ox = adjust._drag.ox + (e.clientX - adjust._drag.x) * (canvas.width / canvas.getBoundingClientRect().width);
+					adjust.oy = adjust._drag.oy + (e.clientY - adjust._drag.y) * (canvas.height / canvas.getBoundingClientRect().height);
+					renderAdjust();
+					return;
+				}
+
+				updateBrushCursor(e);
+
+				switch (image_mode.value) {
+					case 'paint':
+					case 'erase':
+						if (is_allow_drawing) {
+							ctx.lineWidth = paint_size.value;
+							ctx.strokeStyle = strokeColor();
+							ctx.lineTo(x, y);
+							ctx.stroke();
+						}
+						break;
+					case 'font':
+						break;
+
+					default:
+						break;
+				}
+			}
+
+			canvas.onmouseup = function() {
+				adjust._drag = null;
+				switch (image_mode.value) {
+					case 'paint':
+					case 'erase':
+						is_allow_drawing = false;
+						break;
+
+					case 'font':
+						editor.focus();
+						is_allow_move_editor = false;
+						break;
+
+					default:
+						break;
+				}
+			}
+
+			canvas.onwheel = function (e) {
+				if (!adjust.on) return;
+				e.preventDefault();
+				const f = e.deltaY < 0 ? 1.1 : (1 / 1.1);
+				const canvasRect = canvas.getBoundingClientRect();
+				const mx = (e.clientX - canvasRect.left) * (canvas.width / canvasRect.width);
+				const my = (e.clientY - canvasRect.top) * (canvas.height / canvasRect.height);
+				adjust.ox = mx - (mx - adjust.ox) * f;
+				adjust.oy = my - (my - adjust.oy) * f;
+				adjust.scale *= f;
+				renderAdjust();
+			}
+
+			canvas.onmouseleave = function () {
+				if (image_mode.value === 'paint' || image_mode.value === 'erase') {
+					is_allow_drawing = false;
+				}
+				if (brushCursor) brushCursor.style.display = 'none';
+			}
+		}
+	
+		function setStatus(text, kind) {
+			const el = document.getElementById('status');
+			if (!el) return;
+			el.textContent = text;
+			el.className = 'pill ' + (kind === 'on' ? 'pill-on' : kind === 'wait' ? 'pill-wait' : '');
+		}
+
+		function copyLog() {
+			const txt = document.getElementById('log').innerText;
+			if (navigator.clipboard) {
+				navigator.clipboard.writeText(txt).then(() => addLog('日志已复制到剪贴板'));
+			} else {
+				const ta = document.createElement('textarea');
+				ta.value = txt; document.body.appendChild(ta); ta.select();
+				document.execCommand('copy'); document.body.removeChild(ta);
+			}
+		}
+
+		/* 把 File 画到画布上，再走一次抖动；拖拽和点选共用 */
+		function loadImageFile(file) {
+			if (!file) return;
+			const canvas = document.getElementById('canvas');
+			const ctx = canvas.getContext('2d');
+			const img = new Image();
+			img.onload = function () {
+				URL.revokeObjectURL(this.src);
+				beginAdjust(this);
+				addLog('已载入图片: ' + file.name);
+			};
+			img.src = URL.createObjectURL(file);
+		}
+
+		window.addEventListener('load', function () {
+			if (document.getElementById("rot-slots")) rotRender();
+			const stage = document.querySelector('.canvas-stage');
+			if (!stage) return;
+			['dragenter', 'dragover'].forEach(function (ev) {
+				stage.addEventListener(ev, function (e) { e.preventDefault(); stage.classList.add('drop'); });
+			});
+			['dragleave', 'drop'].forEach(function (ev) {
+				stage.addEventListener(ev, function (e) { e.preventDefault(); stage.classList.remove('drop'); });
+			});
+			stage.addEventListener('drop', function (e) {
+				if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+					loadImageFile(e.dataTransfer.files[0]);
+				}
+			});
+			setStatus('未连接', 'off');
+			renderGallery();
+		});
+	</script>
+</body>
+
+</html>
