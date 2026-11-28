@@ -151,6 +151,8 @@
 			border: 1px solid var(--line-strong); border-radius: 4px;
 			box-shadow: 0 6px 20px rgba(0, 0, 0, .10);
 			cursor: crosshair;
+			touch-action: none;          /* 手机上禁止页面滚动，让笔迹/拖动生效 */
+			-webkit-user-select: none; user-select: none;
 		}
 		.canvas-stage.drop { outline: 2px dashed var(--accent); outline-offset: -6px; }
 		#adjust-bar { display: none; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fcfcfd; }
@@ -239,7 +241,7 @@
 						<button class="btn btn-accent" type="button" onclick="triggerRxTxCmd('e102')" title="大时钟 + 日期星期，按分钟自动刷新">时钟模式</button>
 					</div>
 					<div class="row">
-						<button class="btn btn-sm" type="button" onclick="triggerEpdCmd('0101')" title="把显存里的当前画面整屏重刷一次">重刷画面</button>
+						<button class="btn btn-sm" type="button" onclick="triggerRxTxCmd('e2')" title="按当前模式重新绘制一次（日历/时钟会重画；图片模式请用下方「立即上传到屏幕」）">重画当前画面</button>
 						<button class="btn btn-sm" type="button" onclick="clearScreen('00')">清屏全黑</button>
 						<button class="btn btn-sm" type="button" onclick="clearScreen('ff')">清屏全白</button>
 						<button class="btn btn-sm" type="button" onclick="triggerRxTxCmd('e9')" title="调试：把时间拨到 23:59:40，约 20 秒后跨零点">跨零点测试</button>
@@ -250,7 +252,7 @@
 				<section class="card">
 					<h3><span class="dot"></span>图片 · 上传到屏幕</h3>
 					<div class="row">
-						<label class="file"><span>选择图片</span><input type="file" id="image_file" onchange="update_image()" accept=".png,.jpg,.bmp,.webp"></label>
+						<label class="file"><span>选择图片</span><input type="file" id="image_file" onchange="update_image()" accept="image/*"></label>
 						<label class="field">抖动
 							<select id="dithering" title="抖动算法">
 								<optgroup label="黑白">
@@ -326,7 +328,7 @@
 
 						<div id="upload-bar">
 							<button class="btn btn-primary" type="button" onclick="upload_image()">立即上传到屏幕</button>
-							<span id="upload-tip">也可以把图片直接拖进上面的画布。</span>
+							<span id="upload-tip">电脑可拖拽图片到画布；手机点「选择图片」从相册/相机取图，单指画、双指缩放图片。</span>
 						</div>
 					</div>
 				</section>
@@ -1124,18 +1126,19 @@
 				editor.style.fontWeight = 'bold';
 			}
 
-			editor.onmousemove = function (e) {
+			editor.onpointermove = function (e) {
 				if (!is_allow_move_editor) return;
 				const { x, y } = get_position(canvas, e.clientX, e.clientY);
 				if (x < 0 || y < 0 || x > canvas.width || y > canvas.height) return;
 				placeEditor(Math.round(x), Math.round(y));
 			}
 
-			editor.onmousedown = function (e) {
+			editor.onpointerdown = function (e) {
 				is_allow_move_editor = true;
+				e.stopPropagation();
 			}
 
-			editor.onmouseup = function (e) {
+			editor.onpointerup = function (e) {
 				is_allow_move_editor = false;
 			}
 
@@ -1202,7 +1205,23 @@
 				}
 			}
 
-			canvas.onmousedown = function(e) {
+			const activePointers = new Map();
+			let pinchState = null;
+
+			canvas.onpointerdown = function(e) {
+				canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+				activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+				if (activePointers.size === 2 && adjust.on) {
+					const p = [...activePointers.values()];
+					pinchState = {
+						d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y),
+						scale: adjust.scale, ox: adjust.ox, oy: adjust.oy
+					};
+					adjust._drag = null;
+					return;
+				}
+				if (e.pointerType === 'touch') e.preventDefault();
 				let ele = get_position(canvas, e.clientX, e.clientY)
 				let { x, y } = ele
 
@@ -1233,7 +1252,21 @@
 				}
 			};
 
-			canvas.onmousemove = (e) => {
+			canvas.onpointermove = (e) => {
+				if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+				/* 双指缩放：以画布中心为锚点 */
+				if (pinchState && activePointers.size >= 2 && adjust.on) {
+					const p = [...activePointers.values()];
+					const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+					const f = pinchState.d > 0 ? d / pinchState.d : 1;
+					const cx = canvas.width / 2, cy = canvas.height / 2;
+					adjust.scale = pinchState.scale * f;
+					adjust.ox = cx - (cx - pinchState.ox) * f;
+					adjust.oy = cy - (cy - pinchState.oy) * f;
+					renderAdjust();
+					return;
+				}
 				let ele = get_position(canvas, e.clientX, e.clientY)
 				let { x, y } = ele;
 
@@ -1265,7 +1298,9 @@
 				}
 			}
 
-			canvas.onmouseup = function() {
+			canvas.onpointerup = function(e) {
+				activePointers.delete(e.pointerId);
+				if (activePointers.size < 2) pinchState = null;
 				adjust._drag = null;
 				switch (image_mode.value) {
 					case 'paint':
@@ -1296,7 +1331,11 @@
 				renderAdjust();
 			}
 
-			canvas.onmouseleave = function () {
+			canvas.onpointercancel = function (e) {
+				canvas.onpointerup(e);
+			}
+
+			canvas.onpointerleave = function () {
 				if (image_mode.value === 'paint' || image_mode.value === 'erase') {
 					is_allow_drawing = false;
 				}
