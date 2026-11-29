@@ -216,7 +216,6 @@
 			</div>
 			<div class="top-actions">
 				<span id="status" class="pill">未连接</span>
-				<a class="btn btn-sm" href="serial_log.html">串口日志</a>
 				<a class="btn btn-sm" href="uart_flasher.html">串口升级</a>
 				<a class="btn btn-sm" href="ATC_TLSR_PaperBLEcontrol.html">蓝牙 OTA</a>
 			</div>
@@ -463,8 +462,10 @@
 		}
 
 		/* 统一的 BLE 写入。安卓 Chrome 对“只允许无响应写入”的特征调用
-		 * writeValueWithResponse() 会一直挂着不返回，所以这里：
-		 * 1) 先看 ch.properties 决定用哪个 API；2) 每次写入加超时兜底。 */
+		 * writeValueWithResponse() 会一直挂着不返回，所以这里按 properties 选 API。
+		 * 注意：设备刷一屏要 28 秒，期间主循环被占住、GATT 写响应会延迟，
+		 * 这时超时并不代表命令没送达（它已经在协议栈队列里了），
+		 * 所以超时只记一条“已发送”，绝不重试第二个 API，免得同一条命令执行两次。 */
 		async function bleWrite(ch, data, tag) {
 			if (!ch) {
 				addLog('服务不可用。蓝牙链接上了吗？');
@@ -472,18 +473,24 @@
 			}
 			const buf = (data instanceof Uint8Array) ? data : new Uint8Array(data);
 			const p = ch.properties || {};
-			let tries;
-			if (p.write && !p.writeWithoutResponse) tries = ['writeValueWithResponse'];
-			else if (!p.write && p.writeWithoutResponse) tries = ['writeValueWithoutResponse'];
-			else tries = ['writeValueWithResponse', 'writeValueWithoutResponse', 'writeValue'];
+			const names = [];
+			if (p.write) names.push('writeValueWithResponse');
+			if (p.writeWithoutResponse) names.push('writeValueWithoutResponse');
+			if (!names.length) names.push('writeValue');
 
-			for (const name of tries) {
+			for (const name of names) {
 				if (typeof ch[name] !== 'function') continue;
 				try {
-					await withTimeout(ch[name](buf), 2500, name);
+					await withTimeout(ch[name](buf), 4000, name);
 					return true;
 				} catch (e) {
-					addLog('写入失败(' + (tag || '') + ') ' + name + ': ' + (e && e.message ? e.message : e));
+					const msg = (e && e.message) ? e.message : String(e);
+					if (msg.indexOf('超时') >= 0) {
+						addLog('已发送(' + (tag || '') + ')，设备忙，命令稍后执行');
+						return true;
+					}
+					addLog('写入失败(' + (tag || '') + ') ' + name + ': ' + msg);
+					if (name.indexOf('Response') >= 0) continue;
 				}
 			}
 			return false;
