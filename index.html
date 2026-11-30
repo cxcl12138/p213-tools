@@ -320,8 +320,6 @@
 
 						<div id="gallery-bar">
 							<button class="btn btn-sm btn-primary" type="button" onclick="templateParking()">临时停车牌</button>
-							<button class="btn btn-sm" type="button" onclick="saveToGallery()">存到图库</button>
-							<span class="hint">图库存在本机浏览器里，最多 12 张，点缩略图即可取回。</span>
 						</div>
 						<div id="gallery"></div>
 
@@ -368,7 +366,24 @@
 						<button id="time-setter" class="btn" type="button" onclick="setTime()">设置时间为: </button>
 						<label class="field">偏移 + <input type="number" max="24" min="0" id="hour-offset" value="0"> 小时</label>
 					</div>
-					<p class="hint" style="margin:10px 0 0">日历只在跨零点时自动重画；想立刻刷新就点上面的「重刷画面」。</p>
+					<p class="hint" style="margin:10px 0 0">日历只在跨零点时自动重画；想立刻刷新就点上面的「重画当前画面」。</p>
+				</section>
+
+				<section class="card">
+					<h3><span class="dot"></span>走时校准</h3>
+					<div class="row">
+						<button class="btn btn-sm" type="button" onclick="triggerRxTxCmd('da')" title="让设备回报当前时间，用来和手机对表">读设备时间</button>
+						<span id="drift-read" class="hint">尚未读取</span>
+					</div>
+					<div class="row" style="margin-top:10px">
+						<label class="field">每天误差 <input type="number" id="drift-sec" step="1" value="60" style="width:70px"> 秒（慢了填正数，快了填负数）</label>
+						<button class="btn btn-sm btn-accent" type="button" onclick="applyDrift()" title="按填写的误差写进设备 flash，长期生效">应用校准</button>
+						<button class="btn btn-sm" type="button" onclick="triggerRxTxCmd('db')" title="读当前校准值">读校准值</button>
+					</div>
+					<p class="hint" style="margin:10px 0 0">
+						用法：先「设置时间」对表 → 过一天再点「读设备时间」，页面会自动算出误差（也可手填）→「应用校准」。<br>
+						原理：每秒的计时长度可微调（±1 个 tick ≈ 0.06 ppm），依据 <code>每天误差秒 × 185.19</code> 算出要补的 tick 数。
+					</p>
 				</section>
 
 				<details class="card">
@@ -755,7 +770,7 @@
 						while ((idx = devLogBuf.indexOf('\n')) >= 0) {
 							const line = devLogBuf.slice(0, idx).replace(/\r$/, '');
 							devLogBuf = devLogBuf.slice(idx + 1);
-							if (line.length) addLog('[设备] ' + line);
+							if (line.length) { addLog('[设备] ' + line); handleDevLine(line); }
 						}
 						if (devLogBuf.length > 200) {   // 长时间没有换行也要吐出来
 							addLog('[设备] ' + devLogBuf);
@@ -990,23 +1005,10 @@
 		function renderGallery() {
 			const box = document.getElementById('gallery');
 			if (!box) return;
-			const list = galleryLoad();
+			/* v34b：图库入口已从界面移除（用不上，且占地方）。
+			 * 旧数据还在 localStorage 里，真要恢复只要把「存到图库」按钮加回来。 */
 			box.innerHTML = '';
-			list.forEach((data, i) => {
-				const d = document.createElement('div');
-				d.className = 'thumb';
-				const img = document.createElement('img');
-				img.src = data;
-				img.title = '点一下取回画布';
-				img.onclick = function () { useGallery(i); };
-				const del = document.createElement('button');
-				del.textContent = '×';
-				del.title = '删除这张';
-				del.onclick = function (ev) { ev.stopPropagation(); deleteGallery(i); };
-				d.appendChild(img);
-				d.appendChild(del);
-				box.appendChild(d);
-			});
+			return;
 		}
 
 		function saveToGallery() {
@@ -1355,6 +1357,46 @@
 			if (!el) return;
 			el.textContent = text;
 			el.className = 'pill ' + (kind === 'on' ? 'pill-on' : kind === 'wait' ? 'pill-wait' : '');
+		}
+
+		/* ——— 走时校准 ——— */
+		let lastDevUnix = 0;
+
+		/* 从设备日志里抓 [TIME] unix=... 这一行，自动算出和手机时间的偏差 */
+		function handleDevLine(line) {
+			const m = line.match(/unix=(\d+)/);
+			if (!m) return;
+			lastDevUnix = parseInt(m[1], 10);
+			const nowUnix = Math.floor(Date.now() / 1000);
+			const diff = nowUnix - lastDevUnix;          // >0 = 设备慢，<0 = 设备快
+			const scope = diff >= 0 ? '慢' : '快';
+			const box = document.getElementById('drift-read');
+			if (box) {
+				const mins = Math.floor(Math.abs(diff) / 60);
+				const secs = Math.abs(diff) % 60;
+				box.textContent = '设备' + scope + ' ' + mins + ' 分 ' + secs + ' 秒'
+					+ '（对照手机时间，点击时的读数）';
+			}
+			addLog('对表：设备' + scope + ' ' + Math.abs(diff) + ' 秒');
+		}
+
+		/* delta_tick = -(每天误差秒) * 16e6 / 86400 ≈ -(每天误差秒) * 185.19
+		 * 公式含义：设备慢 N 秒/天，就要把"每秒"缩短 N*185 个 tick。 */
+		async function applyDrift() {
+			if (!lastDevUnix) {
+				addLog('先点「读设备时间」拿到当前时间，再应用校准');
+				return;
+			}
+			const el = document.getElementById('drift-sec');
+			const perDay = parseFloat(el.value || '0');
+			if (!perDay) { addLog('请填写每天的误差秒数'); return; }
+			const delta = Math.round(-perDay * 16e6 / 86400);
+			if (delta > 32767 || delta < -32768) { addLog('误差太大，超出可调范围'); return; }
+			const lo = delta & 0xff, hi = (delta >> 8) & 0xff;
+			const hex = 'dc' + lo.toString(16).padStart(2, '0') + hi.toString(16).padStart(2, '0');
+			addLog('校准：每天' + (perDay > 0 ? '慢' : '快') + Math.abs(perDay) + ' 秒 → delta=' + delta + ' tick/s');
+			await triggerRxTxCmd(hex);
+			addLog('已写入设备 flash，请重新「设置时间」对表');
 		}
 
 		function copyLog() {
