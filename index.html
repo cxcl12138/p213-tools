@@ -4,7 +4,7 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>P213 价签工作台</title>
+	<title>墨水屏日历时钟工作台</title>
 	<style>
 		:root {
 			--bg: #f4f4f5;
@@ -355,7 +355,7 @@
 			<div class="brand">
 				<div class="logo">INK</div>
 				<div>
-					<h1>电子价签蓝牙控制器</h1>
+					<h1>墨水屏日历时钟工作台</h1>
 					<p class="sub">2.13" 黑白红 · 250 × 122 · Web Bluetooth</p>
 				</div>
 			</div>
@@ -373,7 +373,7 @@
 					<div class="row">
 						<button id="connectbutton" class="btn btn-primary" type="button" onclick="preConnect();">链接</button>
 						<button class="btn" type="button" onclick="reConnect();">重新链接</button>
-						<span class="hint">设备搜索只显示 INK-XXXX 名称的设备（如 INK-83F6）。</span>
+						<span class="hint"></span>
 					</div>
 				</section>
 
@@ -389,7 +389,7 @@
 						<button class="btn btn-sm" type="button" onclick="clearScreen('00')">清屏全黑</button>
 						<button class="btn btn-sm" type="button" onclick="clearScreen('ff')">清屏全白</button>
 					</div>
-					<p class="hint" style="margin:10px 0 0">整屏刷新约 28 秒（面板 OTP 波形时间，改代码也压不下去）。</p>
+					<p class="hint" style="margin:10px 0 0"></p>
 				</section>
 
 				<section class="card">
@@ -479,17 +479,17 @@
 							<button class="tool on" type="button" id="tb-bold" title="加粗">B</button>
 							<button class="tool" type="button" id="tb-italic" title="斜体">I</button>
 							<button class="btn btn-primary btn-sm" type="button" id="add-text-btn">添加文字</button>
-							<span class="hint">点一下画布 = 放到那里；也可以直接点画布输入</span>
+							<span class="hint"></span>
 						</div>
 
 						<div id="gallery-bar">
-							<button class="btn btn-sm btn-primary" type="button" onclick="templateParking()">临时停车牌</button>
+							<button class="btn btn-sm btn-primary" type="button" onclick="templateParking()">停车牌</button>
 						</div>
 						<div id="gallery"></div>
 
 						<div id="upload-bar">
-							<button class="btn btn-primary" type="button" onclick="upload_image()">立即上传到屏幕</button>
-							<span id="upload-tip">电脑可拖拽图片到画布；手机点「选择图片」从相册/相机取图，单指画、双指缩放图片。</span>
+							<button class="btn btn-primary" type="button" onclick="upload_image()">上传屏幕</button>
+							<span id="upload-tip"></span>
 						</div>
 					</div>
 				</section>
@@ -1176,50 +1176,50 @@
 		}
 
 		/* ---------- 模板：临时停车牌 ---------- */
-		function templateParking() {
-			const saved = localStorage.getItem('p213_phone') || '';
-			const phone = prompt('输入挪车电话（留空则用占位号码）', saved);
-			if (phone === null) return;                       /* 点了取消 */
-			localStorage.setItem('p213_phone', phone);
+function templateParking() {
+	const saved = localStorage.getItem('p213_phone') || '';
+	const phone = prompt('输入挪车电话', saved);
+	if (phone === null) return;
+	localStorage.setItem('p213_phone', phone);
 
-			const c = document.getElementById('canvas');
-			const ctx = c.getContext('2d');
-			const CN = "'Microsoft YaHei', 'SimHei', 'PingFang SC', sans-serif";
+	const c = document.getElementById('canvas');
+	const ctx = c.getContext('2d');
+	const CN = "'Microsoft YaHei', 'SimHei', 'PingFang SC', sans-serif";
 
-			pushHistory();
-			ctx.fillStyle = 'white';
-			ctx.fillRect(0, 0, c.width, c.height);
+	pushHistory();
+	ctx.fillStyle = 'white';
+	ctx.fillRect(0, 0, c.width, c.height);
 
-			/* 红框 */
-			ctx.strokeStyle = 'red';
-			ctx.lineWidth = 4;
-			ctx.strokeRect(4, 4, c.width - 8, c.height - 8);
+	/* 红框 */
+	ctx.strokeStyle = 'red';
+	ctx.lineWidth = 4;
+	ctx.strokeRect(4, 4, c.width - 8, c.height - 8);
 
-			const d = new Date();
-			const ymd = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+	ctx.textAlign = 'center';
+	ctx.textBaseline = 'middle';
 
-			ctx.textAlign = 'center';
-			ctx.textBaseline = 'middle';
+	/* 标题 */
+	ctx.fillStyle = 'black';
+	ctx.font = "bold 30px " + CN;
+	ctx.fillText('临时停车', c.width / 2, 34);
 
-			ctx.fillStyle = 'black';
-			ctx.font = "bold 34px " + CN;
-			ctx.fillText('临时停车', c.width / 2, 34);
+	/* 电话 */
+	ctx.fillStyle = 'red';
+	ctx.font = "bold 30px " + CN;
+	ctx.fillText(phone.trim() || '13800000000', c.width / 2, 72);
 
-			ctx.fillStyle = 'red';
-			ctx.font = "bold 28px " + CN;
-			ctx.fillText(phone.trim() || '138 0000 0000', c.width / 2, 72);
+	/* 底部：去掉日期，加粗放大，避免点阵化后看不清 */
+	ctx.fillStyle = 'black';
+	ctx.font = "bold 22px " + CN;
+	ctx.fillText('挪车请拨打', c.width / 2, 102);S
 
-			ctx.fillStyle = 'black';
-			ctx.font = "15px " + CN;
-			ctx.fillText('挪车请拨打 · ' + ymd, c.width / 2, 101);
+	ctx.textAlign = 'start';
+	ctx.textBaseline = 'alphabetic';
 
-			ctx.textAlign = 'start';
-			ctx.textBaseline = 'alphabetic';
-
-			convert_dithering();
-			editor.style.display = 'none';
-			addLog('已生成临时停车牌模板');
-		}
+	convert_dithering();
+	editor.style.display = 'none';
+	addLog('已生成停车模板');
+}
 
 		/* ---------- 本地图库（存浏览器 localStorage） ---------- */
 		const GALLERY_KEY = 'p213_gallery_v1';
