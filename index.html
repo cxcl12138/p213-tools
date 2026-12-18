@@ -4,7 +4,7 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>电子价签蓝牙控制器</title>
+	<title>P213 价签工作台</title>
 	<style>
 		:root {
 			--bg: #f4f4f5;
@@ -140,7 +140,7 @@
 			transform: translate(-50%, -50%);
 		}
 		#edit-font {
-			position: absolute; display: none; z-index: 3;
+			position: absolute; display: none !important; z-index: 3;
 			border: 1px dashed var(--accent); background: rgba(200, 16, 46, .06);
 			padding: 0; margin: 0; border-radius: 2px; outline: none;
 			min-width: 40px;
@@ -199,16 +199,161 @@
 		details.card[open] > summary::before { transform: rotate(90deg); }
 		details.card > *:not(summary) { margin-top: 12px; }
 		#buffer { width: 100%; font-family: var(--mono); font-size: 11px; height: 120px; }
-		</style>
+		
+		/* ============================================================
+		 * 小清新主题（参考 InkMoment 的观感：浅薄荷底、白卡片、圆角、
+		 * 细边框、留白多、按钮做成胶囊；字体用系统黑体 + 等宽日志）
+		 * 只覆盖颜色/圆角/字号，不改结构，功能与 id 全部不变。
+		 * ============================================================ */
+		:root {
+			--bg: #f6f2fc;
+			--bg-2: #e8f2ef;
+			--card: #ffffff;
+			--ink: #2c2740;
+			--ink-2: #4a4463;
+			--muted: #8b849c;
+			--line: #e9e3f6;
+			--line-strong: #cfe2dd;
+			--accent: #8b7fd4;
+			--accent-2: #a99ae8;
+			--accent-soft: rgba(139, 127, 212, .12);
+			--ok: #8b7fd4;
+			--warn: #c98a3c;
+			--shadow: 0 1px 2px rgba(70, 60, 120, .05), 0 10px 28px rgba(70, 60, 120, .08);
+			--shadow-soft: 0 1px 2px rgba(70, 60, 120, .04), 0 4px 14px rgba(70, 60, 120, .06);
+			--radius: 18px;
+			--radius-sm: 12px;
+		}
+
+		body {
+			background:
+				radial-gradient(1200px 600px at 12% -10%, #ffffff 0%, rgba(255, 255, 255, 0) 60%),
+				radial-gradient(900px 500px at 92% 0%, #efe9fb 0%, rgba(239, 233, 251, 0) 55%),
+				var(--bg);
+			color: var(--ink);
+			font: 14.5px/1.7 "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB",
+				"Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+			letter-spacing: .1px;
+		}
+
+		.wrap { max-width: 1180px; padding: 26px 20px 72px; }
+
+		/* 顶部 */
+		.logo {
+			background: linear-gradient(140deg, #b7a9f0, #7f6fd0);
+			box-shadow: 0 8px 20px rgba(127, 111, 208, .30);
+			font-weight: 600;
+		}
+		h1 { font-size: 19px; font-weight: 600; letter-spacing: .4px; }
+		.sub { color: var(--muted); font-size: 12.5px; }
+
+		/* 卡片 */
+		.card {
+			background: var(--card);
+			border: 1px solid var(--line);
+			border-radius: var(--radius);
+			box-shadow: var(--shadow-soft);
+			padding: 20px;
+			margin-bottom: 16px;
+		}
+		.card > h2, .card-title {
+			font-size: 14.5px; font-weight: 600; letter-spacing: .3px;
+			margin: 0 0 14px; padding: 0; border: 0;
+			display: flex; align-items: center; gap: 9px; color: var(--ink);
+		}
+		.card > h2::before, .card-title::before {
+			content: ""; width: 8px; height: 8px; border-radius: 50%;
+			background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); flex: none;
+		}
+
+		/* 按钮 */
+		button, .btn, input[type=button], input[type=submit] {
+			font-family: inherit; font-size: 13.5px; font-weight: 500;
+			border-radius: 999px !important;
+			border: 1px solid var(--line-strong);
+			background: #fff; color: var(--ink-2);
+			padding: 8px 16px;
+			transition: background .15s ease, border-color .15s ease, transform .06s ease, box-shadow .15s ease;
+		}
+		button:hover, .btn:hover, input[type=button]:hover {
+			background: #f6fbf9; border-color: var(--accent-2); color: var(--accent);
+		}
+		button:active, .btn:active { transform: translateY(1px); }
+		button:disabled, .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+		/* 主按钮（深色那种 → 薄荷绿） */
+		button.primary, .btn-primary, #connectbutton, #uploadbutton {
+			background: var(--accent); border-color: var(--accent); color: #fff;
+			box-shadow: 0 6px 16px rgba(127, 111, 208, .28);
+		}
+		button.primary:hover, .btn-primary:hover, #connectbutton:hover, #uploadbutton:hover {
+			background: #7a6aca; border-color: #7a6aca; color: #fff;
+		}
+
+		/* 输入框 / 下拉 */
+		input[type=text], input[type=number], input[type=file], select, textarea {
+			font-family: inherit; font-size: 13.5px; color: var(--ink);
+			background: #fbfdfc; border: 1px solid var(--line-strong);
+			border-radius: 12px; padding: 8px 12px; outline: none;
+			transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+		}
+		input[type=text]:focus, input[type=number]:focus, select:focus, textarea:focus {
+			border-color: var(--accent-2); background: #fff;
+			box-shadow: 0 0 0 4px var(--accent-soft);
+		}
+
+		/* 状态胶囊 */
+		.pill { border-radius: 999px; background: #fff; border-color: var(--line-strong); color: var(--muted); }
+		.pill-on { color: var(--accent); border-color: rgba(139, 127, 212, .40); background: rgba(139, 127, 212, .10); }
+		.pill-on::before { background: var(--accent); box-shadow: 0 0 0 3px rgba(139, 127, 212, .18); }
+
+		/* 画布区：更淡的棋盘格 + 圆角 */
+		#canvas-wrap {
+			background-color: #fbfdfc;
+			background-image:
+				linear-gradient(45deg, #eef6f4 25%, transparent 25%, transparent 75%, #eef6f4 75%),
+				linear-gradient(45deg, #eef6f4 25%, transparent 25%, transparent 75%, #eef6f4 75%);
+			background-size: 16px 16px;
+			background-position: 0 0, 8px 8px;
+			border: 1px solid var(--line);
+			border-radius: var(--radius-sm);
+			padding: 14px;
+		}
+		canvas#canvas { border-radius: 8px; box-shadow: 0 4px 14px rgba(31, 90, 80, .10); }
+
+		/* 日志：浅底等宽，不再用黑色大块 */
+		#log, .log-box {
+			background: #fbfdfc !important; color: #3d5450 !important;
+			border: 1px solid var(--line); border-radius: var(--radius-sm);
+			font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+			font-size: 12.5px; line-height: 1.75;
+		}
+		#log .ts, #log .time { color: #9fb4b0; }
+		#log .dev { color: #6f5fc4; }
+
+		/* 模式按钮组 / 小标签 */
+		.chip {
+			border-radius: 999px; padding: 5px 12px; font-size: 12.5px;
+			background: #f4faf8; border: 1px solid var(--line); color: var(--ink-2);
+		}
+		hr, .line { border: 0; border-top: 1px solid var(--line); }
+
+		/* 滚动条 */
+		*::-webkit-scrollbar { width: 10px; height: 10px; }
+		*::-webkit-scrollbar-thumb { background: #ded6f2; border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+		*::-webkit-scrollbar-thumb:hover { background: #c9bfe8; background-clip: content-box; }
+
+	</style>
 	<script type="application/javascript" src="js/dithering.js"></script>
 	<script type="application/javascript" src="js/utils.js"></script>
+	<script type="application/javascript" src="js/wqy_gbk16.js"></script>
 </head>
 
 <body>
 	<div class="wrap">
 		<header class="topbar">
 			<div class="brand">
-				<div class="logo">BLZ</div>
+				<div class="logo">INK</div>
 				<div>
 					<h1>电子价签蓝牙控制器</h1>
 					<p class="sub">2.13" 黑白红 · 250 × 122 · Web Bluetooth</p>
@@ -228,7 +373,7 @@
 					<div class="row">
 						<button id="connectbutton" class="btn btn-primary" type="button" onclick="preConnect();">链接</button>
 						<button class="btn" type="button" onclick="reConnect();">重新链接</button>
-						<span class="hint">首次连接会弹出设备选择框，选 BLZ 开头的那个。</span>
+						<span class="hint">设备搜索只显示 INK-XXXX 名称的设备（如 INK-83F6）。</span>
 					</div>
 				</section>
 
@@ -243,7 +388,6 @@
 						<button class="btn btn-sm" type="button" onclick="triggerRxTxCmd('e2')" title="按当前模式重新绘制一次（日历/时钟会重画；图片模式请用下方「立即上传到屏幕」）">重画当前画面</button>
 						<button class="btn btn-sm" type="button" onclick="clearScreen('00')">清屏全黑</button>
 						<button class="btn btn-sm" type="button" onclick="clearScreen('ff')">清屏全白</button>
-						<button class="btn btn-sm" type="button" onclick="triggerRxTxCmd('e9')" title="调试：把时间拨到 23:59:40，约 20 秒后跨零点">跨零点测试</button>
 					</div>
 					<p class="hint" style="margin:10px 0 0">整屏刷新约 28 秒（面板 OTP 波形时间，改代码也压不下去）。</p>
 				</section>
@@ -253,7 +397,7 @@
 					<div class="row">
 						<label class="file"><span>选择图片</span><input type="file" id="image_file" onchange="update_image()" accept="image/*"></label>
 						<label class="field">抖动
-							<select id="dithering" title="抖动算法">
+							<select id="dithering" title="抖动算法" onchange="convert_dithering()">
 								<optgroup label="黑白">
 									<option value="none">二值化</option>
 									<option value="bayer">bayer</option>
@@ -267,12 +411,24 @@
 							</select>
 						</label>
 						<label class="field">阈值 <input type="number" max="255" min="0" value="125" id="threshold"></label>
-						<button class="btn btn-sm" type="button" onclick="update_image()">重新生成</button>
 					</div>
 
+
 					<div id="canvas-box">
+						<div id="icon-bar">
+							<button class="tool on" type="button" data-mode="paint" title="画笔 (B)">✏️</button>
+							<button class="tool" type="button" data-mode="erase" title="橡皮擦 (E)">🧽</button>
+							<button class="tool" type="button" data-mode="font" title="添加文字 (T)">T</button>
+							<span class="tool-sep"></span>
+							<button class="tool" type="button" onclick="undo()" title="撤销 (Ctrl+Z)">↶</button>
+							<button class="tool" type="button" onclick="redo()" title="重做 (Ctrl+Y)">↷</button>
+							<span class="tool-sep"></span>
+							<button class="tool on" type="button" id="btn-bold" title="文字加粗">B</button>
+							<button class="tool" type="button" id="btn-italic" title="文字斜体">I</button>
+						</div>
+
 						<div id="tool-box">
-							<label class="field">模式
+							<label class="field" style="display:none">模式
 								<select id="canvas-mode">
 									<option value="paint">画笔</option>
 									<option value="font" title="输入完成后点：保存文本框">输入文字</option>
@@ -316,6 +472,14 @@
 							<button class="btn btn-sm" type="button" onclick="adjust.rot=(adjust.rot+90)%360;adjustFit('cover');renderAdjust()">右转 90°</button>
 							<button class="btn btn-sm btn-primary" type="button" onclick="endAdjust()">应用</button>
 							<span class="hint">滚轮缩放 · 按住拖动平移</span>
+						</div>
+
+						<div id="text-bar" style="display:none">
+							<input id="text-input" type="text" placeholder="输入文字，然后点「添加文字」，再点画布上的位置" style="flex:1;min-width:180px">
+							<button class="tool on" type="button" id="tb-bold" title="加粗">B</button>
+							<button class="tool" type="button" id="tb-italic" title="斜体">I</button>
+							<button class="btn btn-primary btn-sm" type="button" id="add-text-btn">添加文字</button>
+							<span class="hint">点一下画布 = 放到那里；也可以直接点画布输入</span>
 						</div>
 
 						<div id="gallery-bar">
@@ -370,19 +534,27 @@
 				</section>
 
 				<section class="card">
+					<h3><span class="dot"></span>每日一言</h3>
+					<div class="row">
+						<input type="text" id="quote-text" maxlength="10" placeholder="最多 10 个汉字" style="min-width:220px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit">
+						<button class="btn btn-sm btn-accent" type="button" onclick="sendQuote()">发送到屏幕</button>
+					</div>
+					<p class="hint" style="margin:10px 0 0">显示在时钟模式右栏下方，最多 10 个汉字（两行，每行 5 字）；发送后立即重画时钟。</p>
+				</section>
+
+				<section class="card">
 					<h3><span class="dot"></span>走时校准</h3>
 					<div class="row">
-						<button class="btn btn-sm" type="button" onclick="triggerRxTxCmd('da')" title="让设备回报当前时间，用来和手机对表">读设备时间</button>
+						<button class="btn btn-sm" type="button" onclick="readDeviceTimeAndCalibrate()" title="读取设备时间，与上次基准比较并自动校准">读取并自动校准</button>
 						<span id="drift-read" class="hint">尚未读取</span>
 					</div>
 					<div class="row" style="margin-top:10px">
-						<label class="field">每天误差 <input type="number" id="drift-sec" step="1" value="60" style="width:70px"> 秒（慢了填正数，快了填负数）</label>
-						<button class="btn btn-sm btn-accent" type="button" onclick="applyDrift()" title="按填写的误差写进设备 flash，长期生效">应用校准</button>
 						<button class="btn btn-sm" type="button" onclick="triggerRxTxCmd('db')" title="读当前校准值">读校准值</button>
+						<span id="drift-info" class="hint">尚无基准</span>
 					</div>
 					<p class="hint" style="margin:10px 0 0">
-						用法：先「设置时间」对表 → 过一天再点「读设备时间」，页面会自动算出误差（也可手填）→「应用校准」。<br>
-						原理：每秒的计时长度可微调（±1 个 tick ≈ 0.06 ppm），依据 <code>每天误差秒 × 185.19</code> 算出要补的 tick 数。
+						自动流程：页面按设备名记住上次时间基准；下次连接或点「读取并自动校准」时，间隔 ≥ 6 小时且偏差 ≥ 2 秒就自动写入校准值（间隔更长更准）。<br>
+						连接后会先读设备时间，再用差值对时修正绝对时间，避免刷屏阻塞导致的几秒偏差；手动设置时间或改校准值会重置基准。
 					</p>
 				</section>
 
@@ -437,6 +609,7 @@
 
 		let devLogBuf = '';
 		let rxPackets = 0;
+		let pendingTime = null;
 
 		function resetVariables() {
 			devLogBuf = '';
@@ -681,13 +854,8 @@
 		}
 
 		async function setTime() {
-			const { unixNow, localeTimeString, year, month, day, week } = getUnixTime();
-
-		  	addLog("时间设置为: " + localeTimeString + " : dd" + intToHex(unixNow, 4));
-		  	await rxTxSendCommand(hexToBytes('dd' +
-					[intToHex(unixNow, 4), intToHex(year, 2), intToHex(month, 1), intToHex(day, 1), intToHex(week, 1)].join('')));
-
-			await rxTxSendCommand(hexToBytes('e2'))
+			if (!rxtxCharacteristic) { addLog('先连接设备'); return; }
+			requestDeviceTime('set');
 		}
 
 		async function triggerRxTxCmd(cmd) {
@@ -695,12 +863,72 @@
 			await rxTxSendCommand(hexToBytes(cmd));
 		}
 
+		/* ---------- 每日一言（16x16 点阵，wqy_gbk16.bin 内嵌） ---------- */
+		let _wqyBytes = null;
+		let _wqyMap = null;
+		function wqyBytes() {
+			if (_wqyBytes) return _wqyBytes;
+			const b64 = window.WQY_GBK16_B64 || '';
+			const bin = atob(b64);
+			_wqyBytes = new Uint8Array(bin.length);
+			for (let i = 0; i < bin.length; i++) _wqyBytes[i] = bin.charCodeAt(i);
+			return _wqyBytes;
+		}
+		function wqyIndexMap() {
+			if (_wqyMap) return _wqyMap;
+			const dec = new TextDecoder('gbk');
+			const map = Object.create(null);
+			const total = Math.floor(wqyBytes().length / 32);
+			for (let lead = 0x81; lead <= 0xFE; lead++) {
+				for (let tr = 0x40; tr <= 0xFE; tr++) {
+					if (tr === 0x7F) continue;
+					const idx = (lead - 0x81) * 190 + (tr - 0x40) - (tr >= 0x7F ? 1 : 0) - 1236;
+					if (idx < 0 || idx >= total) continue;
+					const ch = dec.decode(new Uint8Array([lead, tr]));
+					if (ch.length === 1 && ch !== '\uFFFD' && !(ch in map)) map[ch] = idx;
+				}
+			}
+			_wqyMap = map;
+			return map;
+		}
+		async function sendQuote() {
+			const el = document.getElementById('quote-text');
+			const chars = Array.from((el.value || '').trim()).slice(0, 10);
+			if (!chars.length) { addLog('先输入每日一言'); return; }
+			const bytes = wqyBytes();
+			const map = wqyIndexMap();
+			let sent = 0;
+			for (const ch of chars) {
+				const idx = map[ch];
+				if (idx === undefined) { addLog('字库没有「' + ch + '」，已跳过'); continue; }
+				const g = bytes.subarray(idx * 32, idx * 32 + 32);
+				for (let off = 0; off < 32; off += 16) {
+					const pkt = new Uint8Array(19);
+					pkt[0] = 0xE5; pkt[1] = sent; pkt[2] = off;
+					pkt.set(g.subarray(off, off + 16), 3);
+					await rxTxSendCommand(pkt);
+				}
+				sent++;
+			}
+			const commit = new Uint8Array([0xE6, sent]);
+			await rxTxSendCommand(commit);
+			try { localStorage.setItem('p213_quote', chars.join('')); } catch (e) {}
+			addLog('每日一言已发送（' + sent + ' 字）');
+		}
+		(function initQuoteInput() {
+			const el = document.getElementById('quote-text');
+			if (!el) return;
+			try { el.value = localStorage.getItem('p213_quote') || '今天也要开心'; } catch (e) { el.value = '今天也要开心'; }
+			el.addEventListener('input', () => { try { localStorage.setItem('p213_quote', el.value); } catch (e) {} });
+		})();
+
 		async function triggerEpdCmd(cmd) {
 			addLog(`发送指令: ${cmd}`)
 			await sendCommand(hexToBytes(cmd));
 		}
 
 		function disconnect() {
+			pendingTime = null;
 			resetVariables();
 			addLog('链接已断开.');
 			setStatus('未连接', 'off');
@@ -714,7 +942,7 @@
 			}
 			else {
 				reconnectTrys = 0;
-				bleDevice = await navigator.bluetooth.requestDevice({ optionalServices: ['0000221f-0000-1000-8000-00805f9b34fb', '00001f10-0000-1000-8000-00805f9b34fb', '13187b10-eba9-a3ba-044e-83d3217d9a38'], acceptAllDevices: true });
+				bleDevice = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'INK-' }], optionalServices: ['0000221f-0000-1000-8000-00805f9b34fb', '00001f10-0000-1000-8000-00805f9b34fb', '13187b10-eba9-a3ba-044e-83d3217d9a38'] });
 				await bleDevice.addEventListener('gattserverdisconnected', disconnect);
 				try {
 					await connect();
@@ -761,8 +989,7 @@
 				epdCharacteristic.addEventListener('characteristicvaluechanged', (event) => {
 					const bytes = new Uint8Array(event.target.value.buffer);
 					rxPackets++;
-					if (typeof setStatus === 'function')
-						setStatus('已连接 · 已收 ' + rxPackets + ' 包', 'on');
+					setStatus('已连接 ' + (bleDevice && bleDevice.name ? bleDevice.name : ''), 'on');
 					// 固件日志帧：首字节 0xFE，后面是 UTF-8 文本（可能分多包）
 					if (bytes.length > 0 && bytes[0] === 0xFE) {
 						devLogBuf += new TextDecoder().decode(bytes.slice(1));
@@ -783,13 +1010,11 @@
 				});
 
 				document.getElementById("connectbutton").innerHTML = '断开';
-					if (typeof setStatus === 'function') setStatus('已连接 ' + (bleDevice && bleDevice.name ? bleDevice.name : ''), 'on');
+				setStatus('已连接 ' + (bleDevice && bleDevice.name ? bleDevice.name : ''), 'on');
 				await connectRXTX();
+				renderTimeBaseInfo();
+				requestDeviceTime('connect');
 			}
-		}
-
-		function setStatus(statusText) {
-			document.getElementById("status").innerHTML = statusText;
 		}
 
 		function envCheck() {
@@ -900,6 +1125,7 @@
 			pushHistory();
 			adjust.on = false;
 			updateAdjustUI(false);
+			ditherSource = canvasSnap();   /* 未抖动的原图 */
 			convert_dithering();
 			addLog('已应用图片调整');
 		}
@@ -911,6 +1137,8 @@
 				const ctx = canvas.getContext("2d");
 				ctx.fillStyle = 'white';
 				ctx.fillRect(0, 0, canvas.width, canvas.height);
+				ditherSource = null;
+				if (window.__p213_dropText) window.__p213_dropText();
 			}
 		}
 
@@ -1040,10 +1268,16 @@
 			img.src = list[i];
 		}
 
+		/* 增强抖动参数：滑杆 0..150/50..200/40..260 映射成倍率 */
+
+		let ditherSource = null;      /* 抖动前的原图，切换算法时从这里重算 */
+
 		function convert_dithering() {
 			const canvas = document.getElementById('canvas');
 			const ctx = canvas.getContext("2d");
 			const mode = document.getElementById('dithering').value;
+			if (window.__p213_bake) window.__p213_bake();
+			if (ditherSource) ctx.putImageData(ditherSource, 0, 0);
 			if (mode.startsWith('bwr')) {
 				ditheringCanvasByPalette(canvas, bwrPalette, mode);
 			} else {
@@ -1063,6 +1297,83 @@
 			ctx.fillRect(0, 0, canvas.width, canvas.height);
 
 			let is_allow_drawing = false;
+
+			/* ---- 文字图层：底图 + 文字对象，可拖动 ---- */
+			let textBase = null;
+			let textItems = [];
+			let dragItem = null, dragDx = 0, dragDy = 0;
+
+			function textCss(it) {
+				return (it.italic ? 'italic ' : '') + (it.bold ? 'bold ' : '') +
+					it.size + 'px ' + it.font;
+			}
+			function textBox(it) {
+				ctx.font = textCss(it);
+				return { w: ctx.measureText(it.text).width, h: it.size * 1.25 };
+			}
+			function drawTextItem(it) {
+				ctx.font = textCss(it);
+				ctx.fillStyle = it.color;
+				ctx.textBaseline = 'top';
+				ctx.fillText(it.text, it.x, it.y);
+			}
+			function redrawLayer() {
+				if (!textBase) return;
+				ctx.putImageData(textBase, 0, 0);
+				for (let i = 0; i < textItems.length; i++) drawTextItem(textItems[i]);
+			}
+			function bakeTexts() {
+				if (!textBase) return;
+				redrawLayer();
+				textBase = null;
+				textItems = [];
+			}
+			function dropTextLayer() {
+				textBase = null;
+				textItems = [];
+				dragItem = null;
+			}
+			function hitText(x, y) {
+				for (let i = textItems.length - 1; i >= 0; i--) {
+					const it = textItems[i], b = textBox(it);
+					if (x >= it.x && x <= it.x + b.w && y >= it.y && y <= it.y + b.h) return it;
+				}
+				return null;
+			}
+			function handleFontClick(x, y) {
+				if (!textBase) textBase = ctx.getImageData(0, 0, canvas.width, canvas.height);
+				const hit = hitText(x, y);
+				if (hit) {                        /* 按住已有文字 → 拖动 */
+					dragItem = hit;
+					dragDx = x - hit.x;
+					dragDy = y - hit.y;
+					return;
+				}
+				const txt = textInput && textInput.value.trim();
+				if (!txt) {                       /* 还没输入 → 聚焦输入框 */
+					if (textInput) textInput.focus();
+					return;
+				}
+				textItems.push({
+					text: txt,
+					x: Math.round(x),
+					y: Math.round(y),
+					size: Math.max(8, (parseInt(paint_size.value, 10) || 4) * 5),
+					color: paint_color.value,
+					font: font.value,
+					bold: textBold,
+					italic: textItalic
+				});
+				redrawLayer();
+				if (textInput) textInput.value = '';
+				if (addTextBtn) addTextBtn.textContent = '添加文字';
+			}
+			window.__p213_bake = bakeTexts;
+			window.__p213_dropText = dropTextLayer;
+			/* 兜底：任何地方松手/取消都结束拖动 */
+			window.addEventListener('pointerup', function () { dragItem = null; });
+			window.addEventListener('pointercancel', function () { dragItem = null; });
+			document.addEventListener('pointerup', function () { dragItem = null; }, true);
 			let is_allow_move_editor = false;
 			let brushSize = 3;
 			const image_mode = document.getElementById('canvas-mode');
@@ -1079,6 +1390,77 @@
 
 			const brushCursor = document.getElementById('brush-cursor');
 
+			/* ---- 文字：先输入 → 再点画布放置 ---- */
+			let pendingText = '';
+			const textBar = document.getElementById('text-bar');
+			const textInput = document.getElementById('text-input');
+			const addTextBtn = document.getElementById('add-text-btn');
+			const tbBold = document.getElementById('tb-bold');
+			const tbItalic = document.getElementById('tb-italic');
+			if (addTextBtn) {
+				addTextBtn.onclick = () => {
+					if (textBar) textBar.style.display = 'flex';
+					const v = (textInput.value || '').trim();
+					if (!v) { textInput.focus(); return; }
+					pendingText = v;
+					image_mode.value = 'font';
+					document.querySelectorAll('#icon-bar .tool[data-mode]').forEach(b =>
+						b.classList.toggle('on', b.dataset.mode === 'font'));
+					document.getElementById('update-text').style.display =
+						document.getElementById('update-text').style.display === 'inline-block' ? 'inline-block' : 'none';
+					addTextBtn.textContent = '点画布放置…';
+				};
+				textInput.addEventListener('keydown', e => {
+					if (e.key === 'Enter') { e.preventDefault(); addTextBtn.click(); }
+				});
+			}
+
+			/* ---- 文字粗体/斜体 + 图标工具栏 ---- */
+			let textBold = true;
+			let textItalic = false;
+			function textFont() {
+				return (textItalic ? 'italic ' : '') + (textBold ? 'bold ' : '');
+			}
+			const boldBtn = document.getElementById('btn-bold');
+			const italicBtn = document.getElementById('btn-italic');
+			if (tbBold) tbBold.onclick = () => {
+				textBold = !textBold;
+				tbBold.classList.toggle('on', textBold);
+				if (boldBtn) boldBtn.classList.toggle('on', textBold);
+			};
+			if (tbItalic) tbItalic.onclick = () => {
+				textItalic = !textItalic;
+				tbItalic.classList.toggle('on', textItalic);
+				if (italicBtn) italicBtn.classList.toggle('on', textItalic);
+			};
+			if (boldBtn) boldBtn.onclick = () => {
+				textBold = !textBold;
+				boldBtn.classList.toggle('on', textBold);
+				editor.style.fontWeight = textBold ? 'bold' : 'normal';
+			};
+			if (italicBtn) italicBtn.onclick = () => {
+				textItalic = !textItalic;
+				italicBtn.classList.toggle('on', textItalic);
+				editor.style.fontStyle = textItalic ? 'italic' : 'normal';
+			};
+			document.querySelectorAll('#icon-bar .tool[data-mode]').forEach(btn => {
+				btn.onclick = () => {
+					const m = btn.dataset.mode;
+					image_mode.value = m;
+					document.querySelectorAll('#icon-bar .tool[data-mode]').forEach(b =>
+						b.classList.toggle('on', b === btn));
+					if (m === 'font') {
+						if (textBar) { textBar.style.display = 'flex'; if (textInput) textInput.focus(); }
+						document.getElementById('font').style.display = 'inline-block';
+						document.getElementById('update-text').style.display = 'none';
+					} else {
+						if (textBar) textBar.style.display = 'none';
+						document.getElementById('font').style.display = 'none';
+						image_mode.onchange({ clientX: 0, clientY: 0 });
+					}
+				};
+			});
+
 			/* 当前实际用的颜色：橡皮擦模式固定用白色（墨水屏里白色就是擦掉） */
 			function strokeColor() {
 				return image_mode.value === 'erase' ? 'white' : paint_color.value;
@@ -1088,14 +1470,17 @@
 				if (!brushCursor) return;
 				const mode = image_mode.value;
 				if (mode !== 'paint' && mode !== 'erase') { brushCursor.style.display = 'none'; return; }
+				/* 相对 canvas 左上角定位：canvas 在 #canvas-wrap 里有内边距，不能直接用 wrap 的 rect */
 				const r = canvas.getBoundingClientRect();
 				const sc = r.width ? r.width / canvas.width : 1;
 				const d = Math.max(2, paint_size.value * sc);
+				const cx = e.clientX - r.left + canvas.offsetLeft;
+				const cy = e.clientY - r.top + canvas.offsetTop;
 				brushCursor.style.display = 'block';
 				brushCursor.style.width = d + 'px';
 				brushCursor.style.height = d + 'px';
-				brushCursor.style.left = (e.clientX - r.left) + 'px';
-				brushCursor.style.top = (e.clientY - r.top) + 'px';
+				brushCursor.style.left = cx + 'px';
+				brushCursor.style.top = cy + 'px';
 			}
 
 			document.addEventListener('keydown', function (e) {
@@ -1126,13 +1511,14 @@
 				editor.dataset.cy = cy;
 				if (resetText) editor.value = '';
 				editor.style.display = 'block';
-				editor.style.left = (cx * s) + 'px';
-				editor.style.top = (cy * s) + 'px';
+				editor.style.left = (canvas.offsetLeft + cx * s) + 'px';
+				editor.style.top = (canvas.offsetTop + cy * s) + 'px';
 				editor.style.fontSize = (paint_size.value * 10 * s) + 'px';
 				editor.style.height = (paint_size.value * 10 * s) + 'px';
 				editor.style.color = paint_color.value;
 				editor.style.fontFamily = font.value;
-				editor.style.fontWeight = 'bold';
+				editor.style.fontWeight = textBold ? 'bold' : 'normal';
+				editor.style.fontStyle = textItalic ? 'italic' : 'normal';
 			}
 
 			editor.onpointermove = function (e) {
@@ -1161,7 +1547,7 @@
 				pushHistory();
 				editor.style.display = 'none';
 				ctx.beginPath();
-				ctx.font = `bold ${paint_size.value * 10}px ${font.value}`;
+				ctx.font = `${textFont()}${paint_size.value * 10}px ${font.value}`;
 				ctx.fillStyle = paint_color.value;
 				ctx.textBaseline = 'top';
 				ctx.fillText(editor.value, cx, cy);
@@ -1185,6 +1571,7 @@
 				if (image_mode.value === 'font') {
 					document.getElementById('update-text').style.display = 'inline-block';
 					document.getElementById('font').style.display = 'inline-block';
+					if (textBar) textBar.style.display = 'flex';
 
 					placeEditor(8, 8);
 					editor.style.left = `${e.clientX}px`;
@@ -1194,6 +1581,7 @@
 				document.getElementById('update-text').style.display = 'none';
 				document.getElementById('font').style.display = 'none';
 				editor.style.display='none';
+				if (textBar) textBar.style.display = 'none';
 			}
 
 			paint_size.onchange = function () {
@@ -1246,6 +1634,7 @@
 				switch (image_mode.value) {
 					case 'paint':
 					case 'erase':
+						bakeTexts();
 						is_allow_drawing = true;
 						ctx.beginPath();
 						ctx.moveTo(x, y);
@@ -1253,8 +1642,18 @@
 						ctx.lineJoin = 'round';
 						break;
 					case 'font':
-						placeEditor(Math.round(x), Math.round(y), true);   /* 新建 = 空文本框 */
-						editor.focus();
+						handleFontClick(x, y);
+						if (false) {
+							ctx.font = `${textFont()}${paint_size.value * 10}px ${font.value}`;
+							ctx.fillStyle = paint_color.value;
+							ctx.textBaseline = 'top';
+							ctx.fillText(pendingText, Math.round(x), Math.round(y));
+							pendingText = '';
+							if (addTextBtn) addTextBtn.textContent = '添加文字';
+							if (textInput) textInput.value = '';
+						} else if (textInput) {
+							textInput.focus();
+						}
 						break
 					default:
 						break;
@@ -1262,6 +1661,17 @@
 			};
 
 			canvas.onpointermove = (e) => {
+				if (dragItem) {
+					const p = get_position(canvas, e.clientX, e.clientY);
+					const nx = Math.round(p.x - dragDx), ny = Math.round(p.y - dragDy);
+					if (nx !== dragItem.x || ny !== dragItem.y) {
+						dragItem.x = nx;
+						dragItem.y = ny;
+						redrawLayer();
+					}
+					e.preventDefault();
+					return;
+				}
 				if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
 				/* 双指缩放：以画布中心为锚点 */
@@ -1300,6 +1710,7 @@
 						}
 						break;
 					case 'font':
+						dragItem = null;
 						break;
 
 					default:
@@ -1359,44 +1770,162 @@
 			el.className = 'pill ' + (kind === 'on' ? 'pill-on' : kind === 'wait' ? 'pill-wait' : '');
 		}
 
-		/* ——— 走时校准 ——— */
+		/* ——— 走时校准 + 差值对时 ——— */
 		let lastDevUnix = 0;
 
-		/* 从设备日志里抓 [TIME] unix=... 这一行，自动算出和手机时间的偏差 */
+		function timeBaseKey() {
+			const name = (bleDevice && bleDevice.name) ? bleDevice.name : 'unknown';
+			return 'p213_time_base_' + name;
+		}
+		function loadTimeBase() {
+			try {
+				const raw = localStorage.getItem(timeBaseKey());
+				return raw ? JSON.parse(raw) : null;
+			} catch (e) { return null; }
+		}
+		function saveTimeBase(b) {
+			try { localStorage.setItem(timeBaseKey(), JSON.stringify(b)); } catch (e) {}
+			renderTimeBaseInfo();
+		}
+		function renderTimeBaseInfo() {
+			const el = document.getElementById('drift-info');
+			if (!el) return;
+			const b = loadTimeBase();
+			if (!b) { el.textContent = '尚无基准'; return; }
+			el.textContent = '上次基准：' + new Date(b.at || Date.now()).toLocaleString() + '，trim=' + b.trim;
+		}
+		function hexInt32LE(v) {
+			const u = v >>> 0;
+			return [u & 255, (u >>> 8) & 255, (u >>> 16) & 255, (u >>> 24) & 255]
+				.map(x => x.toString(16).padStart(2, '0')).join('');
+		}
+		function hexInt16LE(v) {
+			const u = v & 0xffff;
+			return [(u & 255).toString(16).padStart(2, '0'), ((u >>> 8) & 255).toString(16).padStart(2, '0')].join('');
+		}
+
+		function requestDeviceTime(mode) {
+			if (!rxtxCharacteristic) { addLog('先连接设备'); return; }
+			const want = mode || 'calibrate';
+			if (pendingTime) {
+				if (want === 'set' && pendingTime.mode !== 'set') {
+					pendingTime.mode = 'set';
+					addLog('等待设备时间返回后对时...');
+				}
+				sendDeviceTimeRequest(pendingTime);
+				return;
+			}
+			pendingTime = { mode: want, attempts: 0, stamp: 0, timer: null };
+			const label = want === 'connect' ? '连接后自动读取设备时间并对时...'
+				: want === 'set' ? '读取设备时间并差值对时...' : '读取设备时间并自动校准...';
+			addLog(label);
+			sendDeviceTimeRequest(pendingTime);
+		}
+		function sendDeviceTimeRequest(p) {
+			p.attempts++;
+			p.stamp = Date.now();
+			const stamp = p.stamp;
+			rxTxSendCommand(hexToBytes('da')).catch(function (e) { addLog('读取时间发送失败：' + e); });
+			if (p.timer) clearTimeout(p.timer);
+			p.timer = setTimeout(function () {
+				if (pendingTime !== p || p.stamp !== stamp) return;
+				if (p.attempts < 4) {
+					addLog('设备时间未返回，重试读取（第 ' + (p.attempts + 1) + ' 次）');
+					sendDeviceTimeRequest(p);
+				} else {
+					pendingTime = null;
+					addLog('等待设备时间超时（可能正在刷屏），稍后可再试');
+				}
+			}, 15000);
+		}
+		function readDeviceTimeAndCalibrate() { requestDeviceTime('calibrate'); }
+
+		/* 从设备日志抓 [TIME] unix=... trim=...，自动算偏差并触发校准/对时 */
 		function handleDevLine(line) {
 			const m = line.match(/unix=(\d+)/);
 			if (!m) return;
 			lastDevUnix = parseInt(m[1], 10);
-			const nowUnix = Math.floor(Date.now() / 1000);
+			const tm = line.match(/trim=(-?\d+)/);
+			const trim = tm ? parseInt(tm[1], 10) : null;
+			const bm = line.match(/boot=(\d+)/);
+			const boot = bm ? parseInt(bm[1], 10) : null;
+			const nowUnix = getUnixTime().unixNow;
 			const diff = nowUnix - lastDevUnix;          // >0 = 设备慢，<0 = 设备快
 			const scope = diff >= 0 ? '慢' : '快';
 			const box = document.getElementById('drift-read');
 			if (box) {
 				const mins = Math.floor(Math.abs(diff) / 60);
 				const secs = Math.abs(diff) % 60;
-				box.textContent = '设备' + scope + ' ' + mins + ' 分 ' + secs + ' 秒'
-					+ '（对照手机时间，点击时的读数）';
+				box.textContent = '设备' + scope + ' ' + mins + ' 分 ' + secs + ' 秒（对照手机时间）';
 			}
 			addLog('对表：设备' + scope + ' ' + Math.abs(diff) + ' 秒');
+			if (pendingTime) {
+				const p = pendingTime;
+				if (p.timer) clearTimeout(p.timer);
+				pendingTime = null;
+				processTimeSample(lastDevUnix, trim, nowUnix, p.mode, boot);
+			}
 		}
 
-		/* delta_tick = -(每天误差秒) * 16e6 / 86400 ≈ -(每天误差秒) * 185.19
-		 * 公式含义：设备慢 N 秒/天，就要把"每秒"缩短 N*185 个 tick。 */
-		async function applyDrift() {
-			if (!lastDevUnix) {
-				addLog('先点「读设备时间」拿到当前时间，再应用校准');
-				return;
+		async function processTimeSample(devUnix, trim, hostUnix, mode, boot) {
+			let base = loadTimeBase();
+			let applied = false;
+			let newTrim = trim;
+			if (base && trim !== null && base.trim !== trim) {
+				addLog('走时校准值变化，走时基准重置');
+				base = null;
 			}
-			const el = document.getElementById('drift-sec');
-			const perDay = parseFloat(el.value || '0');
-			if (!perDay) { addLog('请填写每天的误差秒数'); return; }
-			const delta = Math.round(-perDay * 16e6 / 86400);
-			if (delta > 32767 || delta < -32768) { addLog('误差太大，超出可调范围'); return; }
-			const lo = delta & 0xff, hi = (delta >> 8) & 0xff;
-			const hex = 'dc' + lo.toString(16).padStart(2, '0') + hi.toString(16).padStart(2, '0');
-			addLog('校准：每天' + (perDay > 0 ? '慢' : '快') + Math.abs(perDay) + ' 秒 → delta=' + delta + ' tick/s');
-			await triggerRxTxCmd(hex);
-			addLog('已写入设备 flash，请重新「设置时间」对表');
+			if (base && boot !== null && base.boot !== undefined && base.boot !== boot) {
+				addLog('设备重新上电（boot 变化），走时基准重置');
+				base = null;
+			}
+			if (base) {
+				const dH = hostUnix - base.hostUnix;
+				const dD = devUnix - base.devUnix;
+				if (dH <= 0 || Math.abs(dD - dH) > Math.max(600, dH * 0.05)) {
+					addLog('设备时间发生跳变（重启/手动对时），走时基准重置');
+					base = null;
+				} else {
+					const err = dD - dH;
+					const ppm = err / dH * 1e6;
+					const box = document.getElementById('drift-read');
+					if (box) box.textContent = '间隔 ' + (dH / 3600).toFixed(2) + 'h，设备' + (err >= 0 ? '快' : '慢') + ' ' + Math.abs(err) + 's（' + ppm.toFixed(1) + ' ppm）';
+					addLog('走时测量：间隔 ' + (dH / 3600).toFixed(2) + 'h，设备' + (err >= 0 ? '快' : '慢') + ' ' + Math.abs(err) + ' 秒，' + ppm.toFixed(1) + ' ppm');
+					if (dH >= 6 * 3600 && Math.abs(err) >= 2 && trim !== null) {
+						const deltaTrim = Math.round(err * 16e6 / dH);
+						if (Math.abs(deltaTrim) <= 32767) {
+							const clamped = Math.max(-20000, Math.min(30000, trim + deltaTrim));
+							addLog('自动校准：' + (err < 0 ? '设备慢' : '设备快') + ' ' + Math.abs(err) + ' 秒/' + (dH / 3600).toFixed(1) + 'h → delta=' + deltaTrim + ' tick/s');
+							await triggerRxTxCmd('dc' + hexInt16LE(deltaTrim));
+							newTrim = clamped;
+							applied = true;
+						} else {
+							addLog('自动校准跳过：增量超出范围');
+						}
+					}
+				}
+			}
+			if (mode === 'connect' || mode === 'set') {
+				const delta = hostUnix - devUnix;
+				if (delta !== 0) {
+					addLog('差值对时：' + delta + ' 秒');
+					await triggerRxTxCmd('d8' + hexInt32LE(delta));
+				}
+				await triggerRxTxCmd('e2');
+				if (base || applied || trim !== null) {
+					saveTimeBase({ hostUnix: hostUnix, devUnix: hostUnix, trim: applied ? newTrim : trim, boot: boot, at: Date.now() });
+				}
+				addLog('对时完成（差值 ' + delta + ' 秒）');
+			} else {
+				if (!base) {
+					if (trim !== null) {
+						saveTimeBase({ hostUnix: hostUnix, devUnix: devUnix, trim: trim, boot: boot, at: Date.now() });
+						addLog('已记录走时基准，下次读取自动计算');
+					}
+				} else if (applied) {
+					saveTimeBase({ hostUnix: hostUnix, devUnix: devUnix, trim: newTrim, boot: boot, at: Date.now() });
+				}
+			}
 		}
 
 		function copyLog() {
@@ -1440,6 +1969,7 @@
 				}
 			});
 			setStatus('未连接', 'off');
+			renderTimeBaseInfo();
 			renderGallery();
 		});
 	</script>
